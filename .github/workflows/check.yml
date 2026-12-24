@@ -14,7 +14,7 @@ concurrency:
 jobs:
   check:
     if: ${{ !github.event.repository.private }}
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
