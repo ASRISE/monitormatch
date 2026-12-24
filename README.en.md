@@ -16,13 +16,27 @@ Paths calculated for two made-up displays, a 27-inch 2560 × 1440 and an 18.5-in
 
 ## Install
 
+Run this line in Terminal:
+
+```sh
+curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh
+```
+
+It downloads the latest version, checks its SHA-256, puts it in your Applications folder and opens it. Run the same line again to update. It never asks for administrator rights. You can read [install.sh](site/install.sh) before you run it.
+
+Monitor Match is not notarized (checked by Apple before release). It still opens right away because macOS shows its warning for apps that carry a mark added by browsers, and `curl` doesn't add that mark.
+
+To put the app somewhere else, write something like `MONITORMATCH_DIR="$HOME/Tools"` just before `sh`.
+
+### Install from your browser
+
 1. Download `MonitorMatch-(version).zip` from [Releases](https://github.com/ASRISE/monitormatch/releases/latest).
 2. Open the zip and move Monitor Match to your Applications folder.
-3. Open Monitor Match. The first time, macOS shows a warning and stops it, because it is not notarized (checked by Apple before release).
+3. Open Monitor Match. The first time, macOS shows a warning and stops it, because it is not notarized.
 4. Go to System Settings > Privacy & Security and scroll down to Security. Click **Open Anyway** (it may just say **Open**), and click it again if you are asked to confirm. The button works for about an hour after you try to open the app.
 5. Enter your login password. From then on it opens normally.
 
-[Apple describes the same steps](https://support.apple.com/guide/mac-help/mh40616/mac). To avoid the warning altogether, you can [build it yourself](#build-it-yourself).
+[Apple describes the same steps](https://support.apple.com/guide/mac-help/mh40616/mac).
 
 To check that the zip is intact, download the `.sha256` file next to it into the same folder and run `shasum -a 256 -c MonitorMatch-(version).zip.sha256`.
 
@@ -90,7 +104,13 @@ Correction and the trail read mouse movement only, never the keyboard.
 
 Press ⌘Q to quit. The pointer goes back to its usual behavior right away, and your displays stay arranged as you left them.
 
-To remove the app, turn off **Start when I log in to my Mac**, quit with ⌘Q, and move the app to the Trash. To delete its saved settings too, run `defaults delete jp.asrise.monitormatch` in Terminal. You can change the arrangement in System Settings > Displays.
+To remove the app, turn off **Start when I log in to my Mac**, quit with ⌘Q, and move the app to the Trash. Or turn off that switch and run this line in Terminal, which quits the app and deletes it:
+
+```sh
+curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh -s -- --uninstall
+```
+
+Either way, its saved settings stay. To delete them too, run `defaults delete jp.asrise.monitormatch` in Terminal. You can change the arrangement in System Settings > Displays.
 
 ## What has been tried
 
@@ -137,6 +157,7 @@ swift test
 ./scripts/snapshots.sh              # writes a picture of every screen to .build/snapshots
 ./scripts/docs-images.sh            # redraws the pictures in the README and on the web page
 ./scripts/site.sh                   # puts the web page together in dist/site
+./scripts/test-install.sh           # tries install.sh with a made-up app in a temporary folder
 ./scripts/release.sh                # makes the zip to hand out, and its SHA-256, in dist
 ```
 

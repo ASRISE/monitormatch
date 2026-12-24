@@ -18,8 +18,10 @@
 <main>
 <h1>Monitor Match</h1>
 <p class="lead">カーソルが画面の境目をまっすぐ越えるようにする Mac アプリです。</p>
-<p><a class="button" href="https://github.com/ASRISE/monitormatch/releases/latest">ダウンロード</a></p>
-<p class="note">無料です。macOS 13 以上で動くように作っています。最初に開くときだけ<a href="#install">手順</a>があります。</p>
+<p class="above">ターミナルで、次の1行を動かすと入ります。</p>
+<div class="command"><pre><code>curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh</code></pre></div>
+<p><a class="button" href="https://github.com/ASRISE/monitormatch/releases/latest">zip をダウンロード</a></p>
+<p class="note">無料です。macOS 13 以上で動くように作っています。<a href="#install">1行ですることと、ブラウザーで落とす入れ方</a></p>
 
 <figure>
 <picture>
@@ -63,9 +65,14 @@
 <p>アクセシビリティ・入力監視・画面収録の許可は求めません。読むのはマウスの動きだけで、キー入力は見ません。通信もしません。中身は <a href="https://github.com/ASRISE/monitormatch">GitHub</a> で全部見られます。</p>
 
 <h2 id="install">入れ方</h2>
+<p class="above">ターミナルで、次の1行を動かします。</p>
+<div class="command"><pre><code>curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh</code></pre></div>
+<p>いちばん新しい版を落とし、SHA-256 を確かめてから、「アプリケーション」フォルダに入れて開きます。新しい版が出たときも、同じ1行で入れ替わります。何をするかは、動かす前に <a href="https://github.com/ASRISE/monitormatch/blob/main/site/install.sh">install.sh</a> で読めます。</p>
+<p>Apple の公証（配る前の Apple の確認）は受けていません。それでも最初から開けるのは、「開いてよいか」の警告が、ブラウザーなどで落としたものに付く印を見て出るためです。この1行で落とすと、印は付きません。</p>
+<h3>ブラウザーで落として入れる</h3>
 <ol>
 <li><a href="https://github.com/ASRISE/monitormatch/releases/latest">GitHub の Releases</a> から zip を落として開き、出てきた Monitor Match を「アプリケーション」フォルダに移します。</li>
-<li>Monitor Match を開きます。Apple の公証（配る前の Apple の確認）を受けていないので、最初の1回は警告が出て止まります。</li>
+<li>Monitor Match を開きます。Apple の公証を受けていないので、最初の1回は警告が出て止まります。</li>
 <li>「システム設定」の「プライバシーとセキュリティ」を開き、「セキュリティ」まで下へ進みます。「このまま開く」（「開く」と出ることもあります）を押し、確認が出たら、もう一度同じように押します。このボタンが使えるのは、開こうとしてから約1時間の間だけです。</li>
 <li>ログインパスワードを入れます。次からは、ふつうに開けます。</li>
 </ol>
@@ -73,7 +80,8 @@
 
 <h2>終わり方と消し方</h2>
 <p>終わるときは ⌘Q を押します。画面の配置は、合わせたときのまま残ります。</p>
-<p>消すときは、「Mac を起動したら自動で始める」を切り、⌘Q で終了してから、アプリをゴミ箱に入れます。</p>
+<p>消すときは、「Mac を起動したら自動で始める」を切り、⌘Q で終了してから、アプリをゴミ箱に入れます。ターミナルなら、「自動で始める」を切ってから、次の1行で終了と削除ができます。</p>
+<div class="command"><pre><code>curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh -s -- --uninstall</code></pre></div>
 
 <h2>試した範囲</h2>
 <p>実際の画面で試したのは、1人が、macOS 27.3.1 の Mac で、左右に並べた大きさの違う2台を使ったときだけです。</p>
@@ -83,5 +91,6 @@
 <footer>
 <a href="https://github.com/ASRISE/monitormatch">GitHub</a><a href="https://github.com/ASRISE/monitormatch/blob/main/LICENSE">MIT ライセンス</a>
 </footer>
+<script src="copy.js"></script>
 </body>
 </html>

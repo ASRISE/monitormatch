@@ -16,13 +16,27 @@
 
 ## 入れ方
 
+ターミナルで、次の1行を動かします。
+
+```sh
+curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh
+```
+
+いちばん新しい版を落とし、SHA-256 を確かめてから、「アプリケーション」フォルダに入れて開きます。新しい版が出たときも、同じ1行で入れ替わります。管理者の権限は使いません。何をするかは、動かす前に [install.sh](site/install.sh) で読めます。
+
+Apple の公証（配る前の Apple の確認）は受けていません。それでも最初から開けるのは、「開いてよいか」の警告が、ブラウザーなどで落としたものに付く印を見て出るためです。`curl` で落とすと、この印は付きません。
+
+置く先を変えたいときは、`sh` の前に `MONITORMATCH_DIR="$HOME/Tools"` のように書きます。
+
+### ブラウザーで落として入れる
+
 1. [Releases](https://github.com/ASRISE/monitormatch/releases/latest) から `MonitorMatch-（番号）.zip` を落とします。
 2. zip を開き、出てきた Monitor Match を「アプリケーション」フォルダに移します。
-3. Monitor Match を開きます。Apple の公証（配る前の Apple の確認）を受けていないので、最初の1回は警告が出て止まります。
+3. Monitor Match を開きます。Apple の公証を受けていないので、最初の1回は警告が出て止まります。
 4. 「システム設定」の「プライバシーとセキュリティ」を開き、「セキュリティ」まで下へ進みます。「このまま開く」（「開く」と出ることもあります）を押し、確認が出たら、もう一度同じように押します。このボタンが使えるのは、開こうとしてから約1時間の間だけです。
 5. ログインパスワードを入れます。次からは、ふつうに開けます。
 
-手順は [Apple の説明](https://support.apple.com/ja-jp/guide/mac-help/mh40616/mac)にもあります。止められずに開きたいときは、[自分で組み立てる](#自分で組み立てる)こともできます。
+手順は [Apple の説明](https://support.apple.com/ja-jp/guide/mac-help/mh40616/mac)にもあります。
 
 zip が配ったときのままかは、一緒に置いてある `.sha256` を同じフォルダに落とし、`shasum -a 256 -c MonitorMatch-（番号）.zip.sha256` で確かめられます。
 
@@ -90,7 +104,13 @@ zip が配ったときのままかは、一緒に置いてある `.sha256` を�
 
 終わるときは ⌘Q を押します。カーソルはすぐふだんの動きに戻り、画面の配置は合わせたときのまま残ります。
 
-消すときは、「Mac を起動したら自動で始める」を切り、⌘Q で終了してから、アプリをゴミ箱に入れます。覚えた設定も消すなら、ターミナルで `defaults delete jp.asrise.monitormatch` を動かします。画面の配置を変えたいときは、「システム設定」の「ディスプレイ」で直せます。
+消すときは、「Mac を起動したら自動で始める」を切り、⌘Q で終了してから、アプリをゴミ箱に入れます。ターミナルなら、「自動で始める」を切ってから、次の1行で終了と削除ができます。
+
+```sh
+curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh -s -- --uninstall
+```
+
+どちらも、覚えた設定は残ります。設定も消すなら、ターミナルで `defaults delete jp.asrise.monitormatch` を動かします。画面の配置を変えたいときは、「システム設定」の「ディスプレイ」で直せます。
 
 ## 試した範囲
 
@@ -137,6 +157,7 @@ swift test
 ./scripts/snapshots.sh              # 全部の画面の絵を .build/snapshots に書き出す
 ./scripts/docs-images.sh            # README と紹介ページの絵を書き出し直す
 ./scripts/site.sh                   # 紹介ページを dist/site にまとめる
+./scripts/test-install.sh           # install.sh を、作り物のアプリと一時フォルダで試す
 ./scripts/release.sh                # 配る zip と SHA-256 を dist に作る
 ```
 
