@@ -18,8 +18,10 @@
 <main>
 <h1>Monitor Match</h1>
 <p class="lead">A Mac app that lets the pointer cross straight from one display to the next.</p>
-<p><a class="button" href="https://github.com/ASRISE/monitormatch/releases/latest">Download</a></p>
-<p class="note">Free. Built for macOS 13 and later. Opening it the first time takes <a href="#install">a few extra steps</a>.</p>
+<p class="above">To install it, run this line in Terminal:</p>
+<div class="command"><pre><code>curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh</code></pre></div>
+<p><a class="button" href="https://github.com/ASRISE/monitormatch/releases/latest">Download the zip</a></p>
+<p class="note">Free. Built for macOS 13 and later. <a href="#install">What the line does, and how to install from your browser</a></p>
 
 <figure>
 <picture>
@@ -63,9 +65,14 @@
 <p>It never asks for Accessibility, Input Monitoring or Screen Recording permission. It reads mouse movement only, never the keyboard, and makes no network connections. All of the code is on <a href="https://github.com/ASRISE/monitormatch">GitHub</a>.</p>
 
 <h2 id="install">Install</h2>
+<p class="above">Run this line in Terminal:</p>
+<div class="command"><pre><code>curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh</code></pre></div>
+<p>It downloads the latest version, checks its SHA-256, puts it in your Applications folder and opens it. Run the same line again to update. You can read <a href="https://github.com/ASRISE/monitormatch/blob/main/site/install.sh">install.sh</a> before you run it.</p>
+<p>Monitor Match is not notarized (checked by Apple before release). It still opens right away because macOS shows its warning for apps that carry a mark added by browsers, and this line doesn’t add that mark.</p>
+<h3>Install from your browser</h3>
 <ol>
 <li>Download the zip from <a href="https://github.com/ASRISE/monitormatch/releases/latest">Releases on GitHub</a>, open it, and move Monitor Match to your Applications folder.</li>
-<li>Open Monitor Match. The first time, macOS shows a warning and stops it, because it is not notarized (checked by Apple before release).</li>
+<li>Open Monitor Match. The first time, macOS shows a warning and stops it, because it is not notarized.</li>
 <li>Go to System Settings &gt; Privacy &amp; Security and scroll down to Security. Click Open Anyway (it may just say Open), and click it again if you are asked to confirm. The button works for about an hour after you try to open the app.</li>
 <li>Enter your login password. From then on it opens normally.</li>
 </ol>
@@ -73,7 +80,8 @@
 
 <h2>Quitting and removing</h2>
 <p>Press ⌘Q to quit. Your displays stay arranged as you left them.</p>
-<p>To remove the app, turn off Start when I log in to my Mac, quit with ⌘Q, and move the app to the Trash.</p>
+<p>To remove the app, turn off Start when I log in to my Mac, quit with ⌘Q, and move the app to the Trash. Or turn off that switch and run this line in Terminal, which quits the app and deletes it:</p>
+<div class="command"><pre><code>curl -fsSL https://asrise.github.io/monitormatch/install.sh | sh -s -- --uninstall</code></pre></div>
 
 <h2>What has been tried</h2>
 <p>On real displays, it has been used by one person, on one Mac running macOS 27.3.1, with two displays of different sizes side by side.</p>
@@ -83,5 +91,6 @@
 <footer>
 <a href="https://github.com/ASRISE/monitormatch">GitHub</a><a href="https://github.com/ASRISE/monitormatch/blob/main/LICENSE">MIT License</a>
 </footer>
+<script src="../copy.js"></script>
 </body>
 </html>
