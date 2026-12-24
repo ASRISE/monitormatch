@@ -1,0 +1,22 @@
+# テストと組み立て。公開リポジトリでは無料の、ふつうの実行環境で動かす。
+# リポジトリが非公開の間は macOS の実行枠を使うので、何もしない。
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: ${{ !github.event.repository.private }}
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test
+      - run: ./scripts/build.sh

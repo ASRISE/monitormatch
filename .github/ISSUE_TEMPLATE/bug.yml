@@ -1,0 +1,77 @@
+name: 不具合の報告 / Bug report
+description: カーソルや線の動きがおかしいとき / When the pointer or the lines misbehave
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        日本語でも英語でもかまいません。画面の写真や録画を付けるときは、写っているほかの内容に気をつけてください。
+        Japanese or English is fine. If you attach a picture or recording, check what else is visible in it.
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと / What happened
+      description: 何をしたら、どうなったか。どうなると思っていたか。/ What you did, what happened, and what you expected.
+    validations:
+      required: true
+  - type: dropdown
+    id: count
+    attributes:
+      label: 画面の台数（ノートの画面も数える） / Number of displays, including a built-in one
+      options: ["1", "2", "3", "4+"]
+    validations:
+      required: true
+  - type: dropdown
+    id: layout
+    attributes:
+      label: 画面の並び / How they are arranged
+      options:
+        - 左右 / Side by side
+        - 上下 / Stacked
+        - 左右と上下の両方 / Both
+    validations:
+      required: true
+  - type: textarea
+    id: displays
+    attributes:
+      label: それぞれの画面の大きさと解像度 / Size and resolution of each display
+      description: |
+        解像度は「システム設定」の「ディスプレイ」に出ている、いま使っている値です。
+        Use the resolution currently selected in System Settings > Displays.
+      placeholder: |
+        左 / left: 27 inch, 2560 × 1440
+        右 / right: 18.5 inch, 1920 × 1080
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS の版 / macOS version
+      placeholder: "27.3.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: chip
+    attributes:
+      label: Mac の種類 / Mac
+      options: [Apple シリコン / Apple silicon, Intel]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Monitor Match の版 / Monitor Match version
+      description: Finder でアプリを選び、「情報を見る」で出ます。/ Select the app in Finder and choose Get Info.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: 動きの記録（あれば） / Movement report, if you have one
+      description: |
+        カーソルが固まる・震える・ずれるときに役立ちます。取り方は CONTRIBUTING.md の「動きの記録を取る」にあります。
+        `--log-report` が出した文だけを貼ってください。記録のファイルそのものは要りません。
+        Helpful when the pointer freezes, shakes or lands in the wrong place. See "Record the movement" in CONTRIBUTING.en.md.
+        Paste only what `--log-report` prints. The log file itself is not needed.
+      render: text

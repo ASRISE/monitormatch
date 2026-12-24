@@ -1,0 +1,26 @@
+# v0.1.0 のようなタグを送ると、zip と SHA-256 を作り、GitHub の Releases に「下書き」で置く。
+# 人が中身を見て公開するまで、外からは見えない（手順は docs/maintaining.md）。
+# リポジトリが非公開の間は macOS の実行枠を使うので、何もしない。
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: ${{ !github.event.repository.private }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: タグと VERSION が同じか、説明の文があるか
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)" && test -s "docs/release-notes/$GITHUB_REF_NAME.md"
+      - run: swift test
+      # 公証の鍵が用意できたら、ここで証明書と鍵をしまい、次の手順に
+      # SIGN_IDENTITY と NOTARY_PROFILE を渡す（docs/maintaining.md の「公証を足す」）。
+      - run: ./scripts/release.sh
+      - name: 下書きを作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.zip.sha256 --draft --verify-tag --title "Monitor Match $(cat VERSION)" --notes-file "docs/release-notes/$GITHUB_REF_NAME.md"

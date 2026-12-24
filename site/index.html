@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor Match：カーソルが画面の境目をまっすぐ越える Mac アプリ</title>
+<meta name="description" content="カーソルが画面の境目をまっすぐ越えるようにする Mac アプリです。両方の画面に出る線をつなげると、カーソルが机の上で同じ高さのまま進みます。無料、オープンソース。">
+<link rel="canonical" href="https://asrise.github.io/monitormatch/">
+<link rel="alternate" hreflang="ja" href="https://asrise.github.io/monitormatch/">
+<link rel="alternate" hreflang="en" href="https://asrise.github.io/monitormatch/en/">
+<meta property="og:title" content="Monitor Match">
+<meta property="og:description" content="カーソルが画面の境目をまっすぐ越えるようにする Mac アプリ">
+<meta property="og:image" content="https://asrise.github.io/monitormatch/images/trace-ja.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="en/index.html" lang="en" hreflang="en">English</a></header>
+<main>
+<h1>Monitor Match</h1>
+<p class="lead">カーソルが画面の境目をまっすぐ越えるようにする Mac アプリです。</p>
+<p><a class="button" href="https://github.com/ASRISE/monitormatch/releases/latest">ダウンロード</a></p>
+<p class="note">無料です。macOS 13 以上で動くように作っています。最初に開くときだけ<a href="#install">手順</a>があります。</p>
+
+<figure>
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="images/trace-ja.png">
+<img src="images/crossing-ja.gif" alt="合わせる前は、となりの画面へ動かしたカーソルの高さが飛んだり、端で止まったりする。合わせたあとは、まっすぐ進む。">
+</picture>
+<figcaption>大きさの違う2台を並べたときの、カーソルの通り道。架空の2台で計算しました。</figcaption>
+</figure>
+
+<h2>となりの画面で<wbr>高さが変わる理由</h2>
+<p>Mac は、画面の実際の大きさを見ずに並べます。そのため、大きさや高さの違う画面を並べると、カーソルが違う高さに出たり、端で止まって進めなかったりします。</p>
+<p>「システム設定」で画面の位置を動かしても、目分量なので少しずれます。大きさの違う画面では、真ん中をぴったり合わせても、上と下の端にずれが残ります。</p>
+
+<h2>線をつなげて<wbr>合わせる</h2>
+<p>アプリを開いて「線で合わせる」を押すと、両方の画面に線が1本ずつ出ます。2本がまっすぐつながって見えるまで動かして、離します。どちらの線も動かせます。境目のそばの短い線も、合うと上から下までつながって見えます。</p>
+<figure>
+<img src="images/line-near-ja.png" alt="2台の画面に1本ずつ出た青い線。動かして、まっすぐつなげる。">
+<figcaption>2台の画面の境目を、大きく描いた絵です。</figcaption>
+</figure>
+<p>離すと、その場で反映されます。となりの画面へカーソルを動かすと、通った跡が細い線で出ます。跡がずれて見えたら、線をもう一度動かします。合わせる前の配置にも戻せます。</p>
+<figure>
+<img src="images/done-near-ja.png" alt="線を離したあと。カーソルが通った跡が、両方の画面に細い線で出ている。">
+</figure>
+<p>合わせた境目は、窓の図に青い線が通ります。窓を閉じても、カーソルの補正は続きます。</p>
+<figure class="small">
+<img src="images/window-ja.png" alt="Monitor Match の窓。画面の並びの図、いまの状態、「線で合わせる」のボタン、入切が2つある。">
+</figure>
+<p>画面の大きさが違うときは、カーソルが境目を越えた瞬間に、机の上で同じ高さの所へ移します。これは Monitor Match が動いている間だけ効き、終了するとふだんの動きに戻ります。</p>
+
+<h2>並べ替えと、3台以上の画面</h2>
+<p>窓の図で画面をつかんで動かすと、並びを変えられます。収まる所が青く出て、離すとすぐ反映されます。新しくできた境目には、続けて線が出ます。並べ替える前にも戻せます。</p>
+<figure class="small">
+<img src="images/arrange-insert-ja.png" alt="図の中のノートをつかんで、2台の間へ動かしているところ。収まる所が青く出ている。">
+</figure>
+<p>3台以上のときは、境目を1つずつ順に合わせます。線が出るのは、いま合わせている2台だけです。</p>
+<figure class="small">
+<img src="images/window-partly-ja.png" alt="5台の図。合わせた2か所にだけ青い線が通っている。">
+</figure>
+
+<h2>許可と通信</h2>
+<p>アクセシビリティ・入力監視・画面収録の許可は求めません。読むのはマウスの動きだけで、キー入力は見ません。通信もしません。中身は <a href="https://github.com/ASRISE/monitormatch">GitHub</a> で全部見られます。</p>
+
+<h2 id="install">入れ方</h2>
+<ol>
+<li><a href="https://github.com/ASRISE/monitormatch/releases/latest">GitHub の Releases</a> から zip を落として開き、出てきた Monitor Match を「アプリケーション」フォルダに移します。</li>
+<li>Monitor Match を開きます。Apple の公証（配る前の Apple の確認）を受けていないので、最初の1回は警告が出て止まります。</li>
+<li>「システム設定」の「プライバシーとセキュリティ」を開き、「セキュリティ」まで下へ進みます。「このまま開く」（「開く」と出ることもあります）を押し、確認が出たら、もう一度同じように押します。このボタンが使えるのは、開こうとしてから約1時間の間だけです。</li>
+<li>ログインパスワードを入れます。次からは、ふつうに開けます。</li>
+</ol>
+<p class="note">手順は <a href="https://support.apple.com/ja-jp/guide/mac-help/mh40616/mac">Apple の説明</a>にもあります。自分で組み立てたものは、止められずに開けます。</p>
+
+<h2>終わり方と消し方</h2>
+<p>終わるときは ⌘Q を押します。画面の配置は、合わせたときのまま残ります。</p>
+<p>消すときは、「Mac を起動したら自動で始める」を切り、⌘Q で終了してから、アプリをゴミ箱に入れます。</p>
+
+<h2>試した範囲</h2>
+<p>実際の画面で試したのは、1人が、macOS 27.3.1 の Mac で、左右に並べた大きさの違う2台を使ったときだけです。</p>
+<p>上下の並び、3台以上、図での並べ替え、ほかのアプリを全画面で出している画面、Intel の Mac、macOS 13〜26 は、実際の画面ではまだ確かめていません。ミラーリング中は使えません。</p>
+<p>うまくいかないときも、動いたときも、<a href="https://github.com/ASRISE/monitormatch/issues/new?template=bug.yml">GitHub で知らせて</a>もらえると助かります。</p>
+</main>
+<footer>
+<a href="https://github.com/ASRISE/monitormatch">GitHub</a><a href="https://github.com/ASRISE/monitormatch/blob/main/LICENSE">MIT ライセンス</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,183 @@
+import AppKit
+import MonitorMatchCore
+
+/// 画面に窓を出さずに、各画面の絵を PNG に書き出す。
+@MainActor
+public enum Snapshot {
+    public enum Screen: String, CaseIterable, Sendable {
+        // 窓。
+        case window, windowNew = "window-new", windowUndo = "window-undo", windowOff = "window-off", windowStacked = "window-stacked"
+        case windowThree = "window-three", windowRow = "window-row", windowHover = "window-hover", windowPartly = "window-partly", windowFour = "window-four", windowFive = "window-five"
+        case windowNotice = "window-notice", windowApproval = "window-approval", windowOnlyOne = "window-only-one", windowMirrored = "window-mirrored"
+        // 図の画面をつかんで動かしている間。
+        case arrangeRow = "arrange-row", arrangeRowSmall = "arrange-row-small", arrange, arrangeAbove = "arrange-above", arrangeInsert = "arrange-insert", arrangeFive = "arrange-five", arrangeKeys = "arrange-keys"
+        // 確認。
+        case size, sizeUnknown = "size-unknown", closing
+        // 線を合わせる所。
+        case card, cardThree = "card-three"
+        case line, done, lineNear = "line-near", doneNear = "done-near", lineStacked = "line-stacked", doneStacked = "done-stacked", lineSide = "line-side", lineRow = "line-row", doneRow = "done-row"
+        // 白い窓・暗い窓・写真の壁紙の上での見え方。
+        case lineOnWhite = "line-on-white", lineOnDark = "line-on-dark", lineOnPhoto = "line-on-photo"
+        case doneOnWhite = "done-on-white", doneOnDark = "done-on-dark"
+    }
+
+    /// 1枚分の中身。本物と同じ部品を、架空の画面の組で組み立てる。
+    enum Content {
+        case page(NSView)
+        case card(Card)
+        case prompt(Prompt)
+        case scene(DeskScene)
+
+        @MainActor var view: NSView {
+            switch self {
+            case .page(let v): return v
+            case .card(let v): return v
+            case .prompt(let p):
+                p.alert.layout()
+                return p.alert.window.contentView!
+            case .scene(let v): return v
+            }
+        }
+    }
+
+    public static func write(_ screen: Screen, language: Language, dark: Bool, to path: String) throws {
+        NSApplication.shared.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        guard let data = picture(make(screen, Texts(language))).representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+        try data.write(to: URL(fileURLWithPath: path))
+    }
+
+    static func make(_ screen: Screen, _ t: Texts) -> Content {
+        switch screen {
+        case .window: return .page(page(.two, t).view())
+        case .windowNew: return .page(page(.two, t) { ($0.looks, $0.fits) = ([:], [:]) }.view())
+        case .windowUndo: return .page(page(.two, t) { $0.canUndo = true }.view())
+        case .windowOff: return .page(page(.two, t) { $0.corrects = false }.view())
+        case .windowStacked: return .page(page(.stacked, t).view())
+        case .windowThree: return .page(page(.three, t).view())
+        case .windowRow: return .page(page(.row, t).view())
+        case .windowHover:
+            let view = page(.row, t).view(), map = view.first(ArrangeMap.self)!, r = map.tiles.last!.frame
+            map.hover(at: NSPoint(x: r.midX, y: r.midY))
+            return .page(view)
+        case .windowPartly: return .page(page(.five, t) { page in MovePlanner.steps(page.arrangement!)[2...].forEach { page.looks[$0] = nil } }.view())
+        case .windowFour: return .page(page(.four, t).view())
+        case .windowFive: return .page(page(.five, t).view())
+        case .windowNotice: return .page(page(.two, t) { ($0.notice, $0.canUndo) = (.undoFailed, true) }.view())
+        case .windowApproval: return .page(page(.two, t) { ($0.notice, $0.opensAtLogin) = (.loginApproval, true) }.view())
+        case .windowOnlyOne: return .page(MainPage(texts: t, blocked: .onlyOne).view())
+        case .windowMirrored: return .page(MainPage(texts: t, blocked: .mirrored).view())
+        case .arrangeRow: return .page(dragging(.row, Sample.left, to: Sample.below, 430, 0, t))
+        case .arrangeRowSmall: return .page(dragging(.row, Sample.below, to: Sample.left, 0, -260, t))
+        case .arrange: return .page(dragging(.two, Sample.left, to: Sample.right, 480, 10, t))
+        case .arrangeAbove: return .page(dragging(.two, Sample.left, to: Sample.right, 0, -240, t))
+        case .arrangeInsert: return .page(dragging(.three, Sample.below, to: Sample.right, -230, 20, t))
+        case .arrangeFive: return .page(dragging(.five, Sample.other, to: Sample.left, -430, 0, t))
+        case .arrangeKeys: return .page(dragging(.side, Sample.below, keys: [125, 123], t))
+        case .size: return .prompt(Prompt(sizeOf: "Desk 27", inches: nil, reported: SizeMM(width: 602, height: 339), texts: t) { _ in })
+        case .sizeUnknown: return .prompt(Prompt(sizeOf: "Desk 27", inches: nil, reported: nil, texts: t) { _ in })
+        case .closing: return .prompt(Prompt(closing: t) {})
+        case .card: return .card(Card(t, undo: {}, done: {}))
+        case .cardThree:
+            let card = Card(t, undo: {}, done: {})
+            card.tell(t.between("Desk 27", "Mobile 18"))
+            return .card(card)
+        case .line: return .scene(DeskScene(.two, off: 60, texts: t))
+        case .done: return .scene(DeskScene(.two, off: 0, texts: t))
+        case .lineNear: return .scene(DeskScene(.two, off: 60, texts: t, near: true))
+        case .doneNear: return .scene(DeskScene(.two, off: 0, texts: t, near: true))
+        case .lineStacked: return .scene(DeskScene(.stacked, off: 60, texts: t))
+        case .doneStacked: return .scene(DeskScene(.stacked, off: 0, texts: t))
+        case .lineSide: return .scene(DeskScene(.side, step: 1, off: 60, texts: t))
+        case .lineRow: return .scene(DeskScene(.row, step: 1, off: 60, texts: t))
+        case .doneRow: return .scene(DeskScene(.row, step: 1, off: 0, texts: t))
+        case .lineOnWhite: return .scene(DeskScene(.two, off: 60, texts: t, near: true, on: .white))
+        case .lineOnDark: return .scene(DeskScene(.two, off: 60, texts: t, near: true, on: .dark))
+        case .lineOnPhoto: return .scene(DeskScene(.two, off: 60, texts: t, near: true, on: .photo))
+        case .doneOnWhite: return .scene(DeskScene(.two, off: 0, texts: t, near: true, on: .white))
+        case .doneOnDark: return .scene(DeskScene(.two, off: 0, texts: t, near: true, on: .dark))
+        }
+    }
+
+    /// 合わせ終えた机の、窓の中身。`change` で補正の入切などを変えると、図もそれに合わせる。
+    static func page(_ sample: Sample, _ t: Texts, _ change: (inout MainPage) -> Void = { _ in }) -> MainPage {
+        let a = sample.arrangement
+        var page = MainPage(texts: t, arrangement: a)
+        for seam in a.seams {
+            page.fits[seam] = a.edges(of: seam)?.assumedFit
+            page.looks[seam] = .aligned
+        }
+        change(&page)
+        if !page.corrects { page.looks = page.looks.mapValues { _ in .off } }
+        return page
+    }
+
+    /// 図の画面を、`near` の真ん中から (dx, dy) mm の所へ持っていったところ。
+    private static func dragging(_ sample: Sample, _ id: DisplayID, to near: DisplayID, _ dx: Double, _ dy: Double, _ t: Texts) -> NSView {
+        let view = page(sample, t).view(), map = view.first(ArrangeMap.self)!, tile = map.tiles.first { $0.id == id }!
+        let from = NSPoint(x: tile.frame.midX, y: tile.frame.midY)
+        map.press(id, at: from)
+        map.pull(to: NSPoint(x: from.x + MapDrag.slip, y: from.y))
+        let drag = map.drag!, r = drag.rearranger.desk[near]!
+        map.pull(to: drag.point(centeringAt: r.midX + dx, r.midY + dy))
+        map.stage?.settle()
+        return view
+    }
+
+    private static func dragging(_ sample: Sample, _ id: DisplayID, keys: [UInt16], _ t: Texts) -> NSView {
+        let view = page(sample, t).view(), map = view.first(ArrangeMap.self)!
+        for key in keys { _ = map.key(key, on: id) }
+        map.stage?.settle()
+        return view
+    }
+
+    // MARK: 描く
+
+    static func picture(_ content: Content) -> NSBitmapImageRep {
+        switch content {
+        case .scene(let view): return render(view)
+        case .card(let card): return framed(CardPanel(card))
+        case .prompt(let prompt):
+            _ = content.view
+            return framed(prompt.alert.window)
+        case .page(let view):
+            let window = PressWindow()
+            window.title = Texts(.ja).appName
+            window.setContentSize(view.frame.size)
+            window.contentView = view
+            return framed(window)
+        }
+    }
+
+    /// 窓の枠も入れて描く。
+    static func framed(_ window: NSWindow) -> NSBitmapImageRep {
+        let view = window.contentView!.superview!
+        view.layoutSubtreeIfNeeded()
+        let rep = bitmap(view.bounds.size, scale: 2)
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep
+    }
+
+    private static func bitmap(_ size: NSSize, scale: CGFloat) -> NSBitmapImageRep {
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                   colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = size
+        return rep
+    }
+
+    /// 画面に出さない窓に載せて描く。
+    static func render(_ view: NSView, scale: CGFloat = 2) -> NSBitmapImageRep {
+        let size = view.frame.size
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let holder = NSView(frame: NSRect(origin: .zero, size: size))
+        window.contentView = holder
+        view.setFrameOrigin(.zero)
+        holder.addSubview(view)
+        holder.layoutSubtreeIfNeeded()
+        let rep = bitmap(size, scale: scale)
+        holder.cacheDisplay(in: holder.bounds, to: rep)
+        view.removeFromSuperview()
+        return rep
+    }
+}

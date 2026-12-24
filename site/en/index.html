@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor Match: move the pointer straight across Mac displays</title>
+<meta name="description" content="A Mac app that lets the pointer cross straight from one display to the next. Line up two lines, and the pointer crosses at the same height on your desk. Free and open source.">
+<link rel="canonical" href="https://asrise.github.io/monitormatch/en/">
+<link rel="alternate" hreflang="ja" href="https://asrise.github.io/monitormatch/">
+<link rel="alternate" hreflang="en" href="https://asrise.github.io/monitormatch/en/">
+<meta property="og:title" content="Monitor Match">
+<meta property="og:description" content="Move the pointer straight across Mac displays">
+<meta property="og:image" content="https://asrise.github.io/monitormatch/images/trace-en.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header><a href="../index.html" lang="ja" hreflang="ja">日本語</a></header>
+<main>
+<h1>Monitor Match</h1>
+<p class="lead">A Mac app that lets the pointer cross straight from one display to the next.</p>
+<p><a class="button" href="https://github.com/ASRISE/monitormatch/releases/latest">Download</a></p>
+<p class="note">Free. Built for macOS 13 and later. Opening it the first time takes <a href="#install">a few extra steps</a>.</p>
+
+<figure>
+<picture>
+<source media="(prefers-reduced-motion: reduce)" srcset="../images/trace-en.png">
+<img src="../images/crossing-en.gif" alt="Before lining up, the pointer jumps to another height on the next display or stops at the edge. After, it goes straight across.">
+</picture>
+<figcaption>Pointer paths between two displays of different sizes, calculated for a made-up pair.</figcaption>
+</figure>
+
+<h2>Why the height changes</h2>
+<p>macOS arranges displays without looking at their real size. When their sizes or heights differ, the pointer can come out at a different height on the next one, or stop at the edge and go no further.</p>
+<p>You can move the displays in System Settings, but only by eye. When the sizes differ, some mismatch stays at the top and bottom even with the middle lined up exactly.</p>
+
+<h2>Line up two lines</h2>
+<p>Open the app, click Line Up, and a line appears on each screen. Move them until they join up straight, then let go. You can move either line. When the displays are lined up, the short lines along the edge join up too.</p>
+<figure>
+<img src="../images/line-near-en.png" alt="A blue line on each of two displays. Move them until they join up straight.">
+<figcaption>A drawing of the edge between two displays, close up.</figcaption>
+</figure>
+<p>The new position takes effect as soon as you let go. Move the pointer to the other screen and its path shows as a thin trail. If the trail looks broken, move a line again. You can also go back to where you started.</p>
+<figure>
+<img src="../images/done-near-en.png" alt="After letting go. The pointer’s path shows as a thin trail across both screens.">
+</figure>
+<p>In the window’s diagram, a blue line crosses each edge you have lined up. Pointer correction keeps running after you close the window.</p>
+<figure class="small">
+<img src="../images/window-en.png" alt="The Monitor Match window, with a diagram of the displays, the current status, a Line Up button and two switches.">
+</figure>
+<p>If the displays differ in size, the pointer is moved to the same height on your desk as it crosses. This works only while Monitor Match is running. Quit, and the pointer behaves as usual.</p>
+
+<h2>Rearranging, and three or more displays</h2>
+<p>Drag a display in the window’s diagram to change the arrangement. The place it will land shows in blue, and it takes effect when you let go. The lines then appear for any new edge. You can undo the whole move.</p>
+<figure class="small">
+<img src="../images/arrange-insert-en.png" alt="Dragging the laptop in the diagram to a place between two displays. The place it will land is blue.">
+</figure>
+<p>With three or more displays, the app takes you through the edges one at a time. Lines appear only on the two you are lining up.</p>
+<figure class="small">
+<img src="../images/window-partly-en.png" alt="A diagram of five displays. Only the two edges that are lined up have a blue line.">
+</figure>
+
+<h2>Permissions and privacy</h2>
+<p>It never asks for Accessibility, Input Monitoring or Screen Recording permission. It reads mouse movement only, never the keyboard, and makes no network connections. All of the code is on <a href="https://github.com/ASRISE/monitormatch">GitHub</a>.</p>
+
+<h2 id="install">Install</h2>
+<ol>
+<li>Download the zip from <a href="https://github.com/ASRISE/monitormatch/releases/latest">Releases on GitHub</a>, open it, and move Monitor Match to your Applications folder.</li>
+<li>Open Monitor Match. The first time, macOS shows a warning and stops it, because it is not notarized (checked by Apple before release).</li>
+<li>Go to System Settings &gt; Privacy &amp; Security and scroll down to Security. Click Open Anyway (it may just say Open), and click it again if you are asked to confirm. The button works for about an hour after you try to open the app.</li>
+<li>Enter your login password. From then on it opens normally.</li>
+</ol>
+<p class="note"><a href="https://support.apple.com/guide/mac-help/mh40616/mac">Apple describes the same steps</a>. An app you built yourself opens without being stopped.</p>
+
+<h2>Quitting and removing</h2>
+<p>Press ⌘Q to quit. Your displays stay arranged as you left them.</p>
+<p>To remove the app, turn off Start when I log in to my Mac, quit with ⌘Q, and move the app to the Trash.</p>
+
+<h2>What has been tried</h2>
+<p>On real displays, it has been used by one person, on one Mac running macOS 27.3.1, with two displays of different sizes side by side.</p>
+<p>Stacked displays, three or more displays, rearranging in the diagram, screens where another app is in full screen, Intel Macs and macOS 13 to 26 have not been checked on real hardware yet. It does not work while mirroring.</p>
+<p>Whether it fails or just works, <a href="https://github.com/ASRISE/monitormatch/issues/new?template=bug.yml">telling us on GitHub</a> helps.</p>
+</main>
+<footer>
+<a href="https://github.com/ASRISE/monitormatch">GitHub</a><a href="https://github.com/ASRISE/monitormatch/blob/main/LICENSE">MIT License</a>
+</footer>
+</body>
+</html>

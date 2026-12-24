@@ -1,0 +1,31 @@
+# 紹介ページ（site/）を GitHub Pages に出す。Settings の Pages で、Source を「GitHub Actions」にして使う。
+# リポジトリが非公開の間は、何もしない。
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: [site/**, docs/images/**, scripts/site.sh, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./scripts/site.sh
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/site
+      - id: deployment
+        uses: actions/deploy-pages@v5
