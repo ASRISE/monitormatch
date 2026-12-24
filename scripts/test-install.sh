@@ -16,6 +16,12 @@ cleanup() {
   [ -z "$server" ] || kill "$server" 2> /dev/null || true
   chmod -R u+w "$root"
   rm -rf "$root"
+  # 開いたアプリの場所を macOS が覚えているので、それも消す。
+  local place
+  for place in apps home/Applications other "other/道具 箱"; do
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+      -u "$root/$place/$name.app" > /dev/null 2>&1 || true
+  done
 }
 trap cleanup EXIT
 
