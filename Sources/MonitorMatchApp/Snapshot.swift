@@ -18,13 +18,18 @@ public enum Snapshot {
         // 確認。
         case size, sizeUnknown = "size-unknown", closing
         // 線を合わせる所。
-        case card, cardThree = "card-three"
+        case card, cardThree = "card-three", cardEnds = "card-ends"
         case line, done, lineNear = "line-near", doneNear = "done-near", lineStacked = "line-stacked", doneStacked = "done-stacked", lineSide = "line-side", lineRow = "line-row", doneRow = "done-row"
         case lineBeside = "line-beside", lineShifted = "line-shifted", lineUnder = "line-under", lineDiagonal = "line-diagonal"
         case doneBeside = "done-beside", doneShifted = "done-shifted", doneUnder = "done-under", doneDiagonal = "done-diagonal"
         // 白い窓・暗い窓・写真の壁紙の上での見え方。
         case lineOnWhite = "line-on-white", lineOnDark = "line-on-dark", lineOnPhoto = "line-on-photo"
         case doneOnWhite = "done-on-white", doneOnDark = "done-on-dark"
+        // 座った所から見た絵。手前や奥、斜めに置いた画面で、線を合わせる前・1本目の後・端の線の後。
+        case seatNear0 = "seat-near-0", seatNear1 = "seat-near-1", seatNear2 = "seat-near-2"
+        case seatInward0 = "seat-inward-0", seatInward1 = "seat-inward-1", seatInward2 = "seat-inward-2"
+        case seatLean0 = "seat-lean-0", seatLean1 = "seat-lean-1", seatLean2 = "seat-lean-2", seatLean3 = "seat-lean-3"
+        case seatStacked0 = "seat-stacked-0", seatStacked1 = "seat-stacked-1", seatStacked2 = "seat-stacked-2"
     }
 
     /// 1枚分の中身。本物と同じ部品を、架空の画面の組で組み立てる。
@@ -33,6 +38,7 @@ public enum Snapshot {
         case card(Card)
         case prompt(Prompt)
         case scene(DeskScene)
+        case seat(SeatScene)
 
         @MainActor var view: NSView {
             switch self {
@@ -42,6 +48,7 @@ public enum Snapshot {
                 p.alert.layout()
                 return p.alert.window.contentView!
             case .scene(let v): return v
+            case .seat(let v): return v
             }
         }
     }
@@ -95,6 +102,10 @@ public enum Snapshot {
         case .sizeUnknown: return .prompt(Prompt(sizeOf: "Desk 27", inches: nil, reported: nil, texts: t) { _ in })
         case .closing: return .prompt(Prompt(closing: t) {})
         case .card: return .card(Card(t, undo: {}, done: {}))
+        case .cardEnds:
+            let card = Card(t, undo: {}, done: {})
+            _ = card.offerEnds(true)
+            return .card(card)
         case .cardThree:
             let card = Card(t, undo: {}, done: {})
             card.tell(t.between("Desk 27", "Mobile 18"))
@@ -121,6 +132,9 @@ public enum Snapshot {
         case .lineOnPhoto: return .scene(DeskScene(.two, off: 60, texts: t, near: true, on: .photo))
         case .doneOnWhite: return .scene(DeskScene(.two, off: 0, texts: t, near: true, on: .white))
         case .doneOnDark: return .scene(DeskScene(.two, off: 0, texts: t, near: true, on: .dark))
+        case .seatNear0, .seatNear1, .seatNear2, .seatInward0, .seatInward1, .seatInward2, .seatLean0, .seatLean1, .seatLean2, .seatLean3, .seatStacked0, .seatStacked1, .seatStacked2:
+            let parts = screen.rawValue.split(separator: "-")
+            return .seat(SeatScene(SeatScene.Place(rawValue: String(parts[1]))!, step: Int(parts[2])!, texts: t))
         }
     }
 
@@ -164,6 +178,7 @@ public enum Snapshot {
     static func picture(_ content: Content) -> NSBitmapImageRep {
         switch content {
         case .scene(let view): return render(view)
+        case .seat(let view): return render(view)
         case .card(let card): return framed(CardPanel(card))
         case .prompt(let prompt):
             _ = content.view

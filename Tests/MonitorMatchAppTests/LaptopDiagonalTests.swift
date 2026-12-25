@@ -115,7 +115,10 @@ import Testing
                 view.mark.tickOffsets.map { ($0 * a[id]!.scale(seam.direction)!).rounded() }.sorted()
             }
             #expect(ticks[0] == ticks[1] && !ticks[0].isEmpty, "\(sample) \(ticks)")
-            #expect(ticks[0].allSatisfy { draft.shared.contains($0) })
+            for (side, length) in [(EdgeMap.Side.first, draft.edges.firstLength), (.second, draft.edges.secondLength)] {
+                let view = c.guide.lineViews[side == .first ? 0 : 1]
+                #expect(view.mark.tickOffsets.allSatisfy { (0...CGFloat(length)).contains(CGFloat(draft.position(side)) + $0) })
+            }
         }
     }
 

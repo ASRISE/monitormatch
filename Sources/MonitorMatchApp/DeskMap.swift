@@ -49,10 +49,10 @@ final class DeskMap: NSView {
     private func drawLine(_ seam: Seam, _ a: NSRect, _ b: NSRect) {
         guard let look = looks[seam], let edges = arrangement.edges(of: seam) else { return }
         let passage = MapPassage(seam, in: arrangement, [seam.first: a, seam.second: b], isAligned: look == .aligned)
-        let c = edges.contact, sideways = seam.direction == .sideBySide, k = map.scale
+        let c = edges.contact, sideways = seam.direction == .sideBySide
         // 合っていないときは、段差のいちばん大きい端のそばで見せる。
         let t = c.start + (c.end - c.start) * 0.1
-        var u = t * edges.firstScale * k, v = (t - Double(edges.offset)) * edges.secondScale * k
+        var u = t * (sideways ? a.height : a.width) / Double(edges.firstLength), v = (t - Double(edges.offset)) * (sideways ? b.height : b.width) / Double(edges.secondLength)
         if look == .aligned, let passage {
             u = (passage.first.lowerBound + passage.first.upperBound) / 2 - (sideways ? a.minY : a.minX)
             v = (passage.second.lowerBound + passage.second.upperBound) / 2 - (sideways ? b.minY : b.minX)

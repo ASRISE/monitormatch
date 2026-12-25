@@ -32,6 +32,8 @@ public struct Texts: Sendable, Equatable {
     var correction: String { t("カーソルの補正", "Pointer correction") }
     var openAtLogin: String { t("Mac を起動したら自動で始める", "Start when I log in to my Mac") }
     var connect: String { t("2本の線がまっすぐつながるように動かしてください", "Move the two lines until they join up straight") }
+    /// 1本目を合わせた後にだけ出す。手前や奥にある画面、傾けた画面のためのもの。
+    var connectEnds: String { t("端の短い線がずれて見えたら、そこの丸を動かしてください", "If the short lines at the ends don’t meet, move the dots there") }
 
     /// 3台以上のとき、いま合わせている2台。
     func between(_ a: String, _ b: String) -> String { t("\(a) と \(b) の境目", "Between \(a) and \(b)") }

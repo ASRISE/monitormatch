@@ -32,15 +32,34 @@ public struct EdgePair: Equatable, Sendable {
     }
 }
 
-/// 線を合わせて分かった、机の上での2つの辺の位置関係。
+/// 線を合わせて分かった、2つの辺の位置関係。
+///
+/// 1か所だけ合わせたときは、机の上の位置（mm）がそのまま対応する。手前や奥にある画面、傾けた画面では、座った所から見た大きさが違うので、
+/// 端でも合わせてもらい、その比も覚える。まっすぐな辺なら、どこにどう傾けて置いても、対応は `ratio * t / (1 + bend * t)` の形になる
+/// （`t` は、`second` の始まりと同じ高さから測った、`first` の辺の mm）。
 public struct EdgeFit: Codable, Equatable, Sendable {
     public var firstScale: Double
     public var secondScale: Double
     /// `first` の辺の始まりから見た、`second` の辺の始まり（mm）。
     public var shift: Double
+    /// `second` の始まりの所で、`first` の 1mm と同じ長さに見える、`second` の辺の mm。
+    public var ratio = 1.0
+    /// 辺に沿って進むと、その比がどれだけ変わるか（1mm あたり）。
+    public var bend = 0.0
 
-    public init(firstScale: Double, secondScale: Double, shift: Double) {
+    public init(firstScale: Double, secondScale: Double, shift: Double, ratio: Double = 1, bend: Double = 0) {
         self.firstScale = firstScale; self.secondScale = secondScale; self.shift = shift
+        self.ratio = ratio; self.bend = bend
+    }
+
+    /// 前の版で覚えた値には、比が無い。
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        firstScale = try c.decode(Double.self, forKey: .firstScale)
+        secondScale = try c.decode(Double.self, forKey: .secondScale)
+        shift = try c.decode(Double.self, forKey: .shift)
+        ratio = try c.decodeIfPresent(Double.self, forKey: .ratio) ?? 1
+        bend = try c.decodeIfPresent(Double.self, forKey: .bend) ?? 0
     }
 
     /// 合わせた線から。`first` と `second` は、それぞれの辺の始まりから線までのポイント。
@@ -53,12 +72,18 @@ public struct EdgeFit: Codable, Equatable, Sendable {
     /// `first` の辺の `position` から境目を越えたとき、カーソルが何 mm ずれて出るか。
     /// 正なら下（上下の並びでは右）へずれる。
     public func error(at position: Double, offset: Double) -> Double {
-        shift + (position - offset) * secondScale - position * firstScale
+        shift + along((position - offset) * secondScale) - position * firstScale
     }
+
+    /// `second` の辺の始まりから `mm` の所を、`first` の辺の mm で測った長さ。
+    func along(_ mm: Double) -> Double { mm / max(ratio - bend * mm, ratio * Self.least) }
+
+    /// 遠くへ伸ばした所で、割る数が 0 や負にならないようにする下限。`AlignmentDraft` は、辺の上では必ずこれより大きくなる範囲でしか合わせさせない。
+    static let least = 0.2
 
     /// 目で見て分かるほどの違いが無い。同じ配置のまま、もう一度線を離したときなど。
     public func isNearly(_ other: EdgeFit, firstLength: Int) -> Bool {
-        [0, Double(firstLength)].allSatisfy { abs(secondPosition(forFirst: $0) - other.secondPosition(forFirst: $0)) * secondScale < 1 }
+        [0, Double(firstLength) / 2, Double(firstLength)].allSatisfy { abs(secondPosition(forFirst: $0) - other.secondPosition(forFirst: $0)) * secondScale < 1 }
     }
 
     public func residual(_ edges: EdgePair, offset: Int) -> Residual {
@@ -93,12 +118,13 @@ public struct EdgeFit: Codable, Equatable, Sendable {
 
     /// `first` の辺の点と、机の上で同じ高さにある `second` の辺の点。
     public func secondPosition(forFirst position: Double) -> Double {
-        (position * firstScale - shift) / secondScale
+        let t = position * firstScale - shift
+        return ratio * t / max(1 + bend * t, Self.least) / secondScale
     }
 
     /// `second` の辺の点と、机の上で同じ高さにある `first` の辺の点。
     public func firstPosition(forSecond position: Double) -> Double {
-        (position * secondScale + shift) / firstScale
+        (along(position * secondScale) + shift) / firstScale
     }
 }
 
@@ -139,8 +165,8 @@ public struct Residual: Equatable, Sendable {
     public init(start: Double, middle: Double, end: Double) {
         self.start = start; self.middle = middle; self.end = end
     }
-    /// ずれは場所に比例して変わるので、いちばん大きいのは必ずどちらかの端。
-    public var worst: Double { max(abs(start), abs(end)) }
+    /// 1か所だけ合わせたときは、ずれは場所に比例して変わるので、いちばん大きいのは必ずどちらかの端。
+    public var worst: Double { max(abs(start), abs(middle), abs(end)) }
     /// 端から端まで、目で見て分かるずれが無い（約1mm 未満）。
     public var isFlush: Bool { worst < 0.95 }
 }

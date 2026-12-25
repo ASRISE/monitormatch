@@ -53,6 +53,8 @@ To check that the zip is intact, download the `.sha256` file next to it into the
 
 ![After letting go. The pointer's path shows as a thin trail across both screens](docs/images/done-near-en.png)
 
+If one display is closer to you than the other, or tilted, the short lines at the ends may not meet even though the main line does. Drag the small dots on them until they do. The main line stays put. If the other end is off too, drag its dot as well. Line up again if you move your seat or a display.
+
 **Undo** takes you back to where you started, however many times you moved the lines.
 
 In the window's diagram, displays are joined by a light band only where the pointer can get across. A MacBook's screen has its keyboard half drawn below it. A blue line crosses each edge you have lined up. How many are left shows to the left of **Line Up**. The window also has switches for **Pointer correction** and **Start when I log in to my Mac**.
@@ -120,6 +122,7 @@ These have not been checked on real displays yet:
 
 - Stacked displays, or three or more (in calculation only, 13 layouts have been checked, including rows and columns of three, L and T shapes, a two-by-two grid and five displays)
 - Rearranging displays in the diagram
+- Displays that are nearer, farther or tilted (checked only by calculating how they look from a seat)
 - A MacBook's own screen with an external display (telling a MacBook apart, the camera notch, and opening and closing the lid were checked with made-up displays only)
 - Showing the lines on a screen where another app is in full screen
 - Intel Macs, and macOS 13 to 26
@@ -134,6 +137,8 @@ Please [tell us what you find](https://github.com/ASRISE/monitormatch/issues/new
 - The pointer still stops where a larger display has nothing beside it on your desk. If macOS lets it through there, it comes out at the nearest end of the other display.
 - Correction does nothing while an app in front hides or locks the pointer, as games do.
 - Edges you haven't lined up are not corrected.
+- If a display is rotated slightly clockwise or counterclockwise, the pointer comes out in the right place, but its path looks slightly bent at the edge.
+- When only a short stretch of two displays faces each other, the dots don't appear. If one is farther away, a little mismatch remains toward the ends.
 - It relies on the size each display reports. If a size can't be read, the app asks for the inches before showing the lines. If it is wrong, double-click the display in the diagram to correct it.
 - Only pointer correction is remembered per desk. The app can't yet switch the display arrangement itself between desks, such as home and work.
 - It doesn't work while mirroring, or with only one display.
