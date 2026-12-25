@@ -8,14 +8,20 @@ public enum Snapshot {
         // 窓。
         case window, windowNew = "window-new", windowUndo = "window-undo", windowOff = "window-off", windowStacked = "window-stacked"
         case windowThree = "window-three", windowRow = "window-row", windowHover = "window-hover", windowPartly = "window-partly", windowFour = "window-four", windowFive = "window-five"
+        // MacBook と、斜めの並び。`-new` は、まだ合わせていないとき。
+        case windowBeside = "window-beside", windowShifted = "window-shifted", windowUnder = "window-under", windowDiagonal = "window-diagonal", windowCorner = "window-corner"
+        case windowBesideNew = "window-beside-new", windowStackedNew = "window-stacked-new", windowShiftedNew = "window-shifted-new", windowUnderNew = "window-under-new", windowDiagonalNew = "window-diagonal-new"
         case windowNotice = "window-notice", windowApproval = "window-approval", windowOnlyOne = "window-only-one", windowMirrored = "window-mirrored"
         // 図の画面をつかんで動かしている間。
         case arrangeRow = "arrange-row", arrangeRowSmall = "arrange-row-small", arrange, arrangeAbove = "arrange-above", arrangeInsert = "arrange-insert", arrangeFive = "arrange-five", arrangeKeys = "arrange-keys"
+        case arrangeDiagonal = "arrange-diagonal", arrangeCorner = "arrange-corner"
         // 確認。
         case size, sizeUnknown = "size-unknown", closing
         // 線を合わせる所。
         case card, cardThree = "card-three"
         case line, done, lineNear = "line-near", doneNear = "done-near", lineStacked = "line-stacked", doneStacked = "done-stacked", lineSide = "line-side", lineRow = "line-row", doneRow = "done-row"
+        case lineBeside = "line-beside", lineShifted = "line-shifted", lineUnder = "line-under", lineDiagonal = "line-diagonal"
+        case doneBeside = "done-beside", doneShifted = "done-shifted", doneUnder = "done-under", doneDiagonal = "done-diagonal"
         // 白い窓・暗い窓・写真の壁紙の上での見え方。
         case lineOnWhite = "line-on-white", lineOnDark = "line-on-dark", lineOnPhoto = "line-on-photo"
         case doneOnWhite = "done-on-white", doneOnDark = "done-on-dark"
@@ -49,7 +55,7 @@ public enum Snapshot {
     static func make(_ screen: Screen, _ t: Texts) -> Content {
         switch screen {
         case .window: return .page(page(.two, t).view())
-        case .windowNew: return .page(page(.two, t) { ($0.looks, $0.fits) = ([:], [:]) }.view())
+        case .windowNew: return .page(new(.two, t).view())
         case .windowUndo: return .page(page(.two, t) { $0.canUndo = true }.view())
         case .windowOff: return .page(page(.two, t) { $0.corrects = false }.view())
         case .windowStacked: return .page(page(.stacked, t).view())
@@ -62,6 +68,16 @@ public enum Snapshot {
         case .windowPartly: return .page(page(.five, t) { page in MovePlanner.steps(page.arrangement!)[2...].forEach { page.looks[$0] = nil } }.view())
         case .windowFour: return .page(page(.four, t).view())
         case .windowFive: return .page(page(.five, t).view())
+        case .windowBeside: return .page(page(.beside, t).view())
+        case .windowShifted: return .page(page(.shifted, t).view())
+        case .windowUnder: return .page(page(.under, t).view())
+        case .windowDiagonal: return .page(page(.diagonal, t).view())
+        case .windowCorner: return .page(page(.corner, t).view())
+        case .windowBesideNew: return .page(new(.beside, t).view())
+        case .windowStackedNew: return .page(new(.stacked, t).view())
+        case .windowShiftedNew: return .page(new(.shifted, t).view())
+        case .windowUnderNew: return .page(new(.under, t).view())
+        case .windowDiagonalNew: return .page(new(.diagonal, t).view())
         case .windowNotice: return .page(page(.two, t) { ($0.notice, $0.canUndo) = (.undoFailed, true) }.view())
         case .windowApproval: return .page(page(.two, t) { ($0.notice, $0.opensAtLogin) = (.loginApproval, true) }.view())
         case .windowOnlyOne: return .page(MainPage(texts: t, blocked: .onlyOne).view())
@@ -73,6 +89,8 @@ public enum Snapshot {
         case .arrangeInsert: return .page(dragging(.three, Sample.below, to: Sample.right, -230, 20, t))
         case .arrangeFive: return .page(dragging(.five, Sample.other, to: Sample.left, -430, 0, t))
         case .arrangeKeys: return .page(dragging(.side, Sample.below, keys: [125, 123], t))
+        case .arrangeDiagonal: return .page(dragging(.two, Sample.right, to: Sample.left, 440, 250, t))
+        case .arrangeCorner: return .page(dragging(.corner, Sample.right, to: Sample.left, 540, 200, t))
         case .size: return .prompt(Prompt(sizeOf: "Desk 27", inches: nil, reported: SizeMM(width: 602, height: 339), texts: t) { _ in })
         case .sizeUnknown: return .prompt(Prompt(sizeOf: "Desk 27", inches: nil, reported: nil, texts: t) { _ in })
         case .closing: return .prompt(Prompt(closing: t) {})
@@ -90,6 +108,14 @@ public enum Snapshot {
         case .lineSide: return .scene(DeskScene(.side, step: 1, off: 60, texts: t))
         case .lineRow: return .scene(DeskScene(.row, step: 1, off: 60, texts: t))
         case .doneRow: return .scene(DeskScene(.row, step: 1, off: 0, texts: t))
+        case .lineBeside: return .scene(DeskScene(.beside, off: 60, texts: t))
+        case .lineShifted: return .scene(DeskScene(.shifted, off: 60, texts: t))
+        case .lineUnder: return .scene(DeskScene(.under, off: 60, texts: t))
+        case .lineDiagonal: return .scene(DeskScene(.diagonal, off: 40, texts: t))
+        case .doneBeside: return .scene(DeskScene(.beside, off: 0, texts: t))
+        case .doneShifted: return .scene(DeskScene(.shifted, off: 0, texts: t))
+        case .doneUnder: return .scene(DeskScene(.under, off: 0, texts: t))
+        case .doneDiagonal: return .scene(DeskScene(.diagonal, off: 0, texts: t))
         case .lineOnWhite: return .scene(DeskScene(.two, off: 60, texts: t, near: true, on: .white))
         case .lineOnDark: return .scene(DeskScene(.two, off: 60, texts: t, near: true, on: .dark))
         case .lineOnPhoto: return .scene(DeskScene(.two, off: 60, texts: t, near: true, on: .photo))
@@ -110,6 +136,9 @@ public enum Snapshot {
         if !page.corrects { page.looks = page.looks.mapValues { _ in .off } }
         return page
     }
+
+    /// まだ合わせていない机の、窓の中身。
+    private static func new(_ sample: Sample, _ t: Texts) -> MainPage { page(sample, t) { ($0.looks, $0.fits) = ([:], [:]) } }
 
     /// 図の画面を、`near` の真ん中から (dx, dy) mm の所へ持っていったところ。
     private static func dragging(_ sample: Sample, _ id: DisplayID, to near: DisplayID, _ dx: Double, _ dy: Double, _ t: Texts) -> NSView {

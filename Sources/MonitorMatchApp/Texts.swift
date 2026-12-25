@@ -12,7 +12,8 @@ public struct Texts: Sendable, Equatable {
     var appName: String { "Monitor Match" }
 
     func name(_ display: Display, in arrangement: Arrangement) -> String {
-        let base = display.name.isEmpty ? t("名前のない画面", "Unnamed display") : display.name
+        // Mac の言う「内蔵ディスプレイ」では、どれのことか伝わりにくい。
+        let base = display.isLaptop ? "MacBook" : display.name.isEmpty ? t("名前のない画面", "Unnamed display") : display.name
         guard let mark = arrangement.nameMarks[display.id] else { return base }
         switch mark {
         case .left: return base + t("（左）", " (left)")
@@ -52,6 +53,8 @@ public struct Texts: Sendable, Equatable {
         if done == 0 { return t("まだ合わせていません", "Not lined up yet") }
         return t("あと\(all - done)か所です", all - done == 1 ? "1 edge to go" : "\(all - done) edges to go")
     }
+    /// 角だけで触れているなど、辺でつながっていない画面があるとき。
+    var noWay: String { t("カーソルが通れません。図の画面を動かして、辺を付けてください", "The pointer can’t get across. Drag a display so the edges touch.") }
     var correctionStopped: String { t("カーソルの補正を止めています", "Pointer correction is off") }
     func screenTip(_ name: String) -> String {
         t("\(name)：つかんで動かすと並べ替え、ダブルクリックで大きさの入力", "\(name): drag to rearrange, double-click to set its size")

@@ -56,7 +56,19 @@ public enum DeskLayout {
                 order.append(other)
             }
         }
-        // 角だけで触れている画面など、境目からたどれないもの。
+        // 角だけで触れている画面。図でも、角の先に離して置く。
+        for d in known.displays where placed[d.id] == nil {
+            let s = size(d), f = d.frame
+            guard let next = order.first(where: { id in
+                let n = known[id]!.frame
+                return (n.maxX == f.x || f.maxX == n.x) && (n.maxY == f.y || f.maxY == n.y)
+            }) else { continue }
+            let here = placed[next]!, n = known[next]!.frame
+            placed[d.id] = RectMM(x: n.maxX == f.x ? here.maxX + gap : here.x - gap - s.width, y: n.maxY == f.y ? here.maxY + gap : here.y - gap - s.height,
+                                  width: s.width, height: s.height)
+            order.append(d.id)
+        }
+        // それでも場所が決まらないもの。
         for d in known.displays where placed[d.id] == nil {
             let s = size(d)
             placed[d.id] = RectMM(x: Double(d.frame.x) * 0.25, y: Double(d.frame.y) * 0.25, width: s.width, height: s.height)

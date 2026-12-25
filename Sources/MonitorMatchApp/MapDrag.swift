@@ -39,8 +39,8 @@ struct MapGeometry: Equatable {
 /// 図の大きさは変えない。行き先が図の外に出るときだけ、置いた後の図を、入るまで寄せて描く。
 /// 置き方は、いつも、つかむ前の図の上の場所で選ぶ。カーソルを止めていれば、行き先は変わらない。
 struct MapDrag {
-    /// 図のまわりに空ける幅。
-    static let margin: CGFloat = 4
+    /// 図のまわりに空ける幅。いちばん下の MacBook の、キーボードの板も入る。
+    static let margin: CGFloat = 6
     /// 押しただけのときの、手のぶれとみなす長さ。
     static let slip: CGFloat = 12
     /// 端や真ん中がこれより近ければ、そろえる（図の上のポイント）。

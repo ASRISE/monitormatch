@@ -24,7 +24,7 @@ final class ArrangeMap: NSView {
     init(_ arrangement: Arrangement, fits: [Seam: EdgeFit], looks: [Seam: DeskMap.Look], label: String, texts: Texts, size: NSSize, actions: Actions) {
         self.arrangement = arrangement; self.fits = fits; self.texts = texts; self.actions = actions
         let gap = MapGeometry.gap(arrangement), rects = DeskLayout.rects(arrangement, fits: fits, gap: gap), map = MapGeometry(rects, gap: gap, in: size)
-        resting = DeskMap(arrangement, looks: looks, rects: rects, map: map, label: label, size: size)
+        resting = DeskMap(arrangement, looks: looks, rects: rects, map: map, hint: Rearranger.joining(arrangement, fits: fits, gap: gap), label: label, size: size)
         super.init(frame: NSRect(origin: .zero, size: size))
         translatesAutoresizingMaskIntoConstraints = false
         widthAnchor.constraint(equalToConstant: size.width).isActive = true
@@ -125,7 +125,7 @@ final class ArrangeMap: NSView {
 
     private func show() {
         guard let drag else { return }
-        stage?.show(drag.frames, ghost: drag.ghost)
+        stage?.show(drag.frames, ghost: drag.ghost, after: drag.option.arrangement)
     }
 
     private func finish() {
@@ -265,10 +265,13 @@ final class ArrangeStage: NSView {
     private var shown: [DisplayID: NSRect] = [:]
     private var goal: [DisplayID: NSRect] = [:]
     private var ghost: NSRect?
+    /// 離した後の並び。
+    private var after: Arrangement
     private var timer: Timer?
 
     init(_ arrangement: Arrangement, moving: DisplayID, open: [Rearranger.Edge], names: [DisplayID: (String, MapScreen.Side)]) {
         self.arrangement = arrangement; self.moving = moving; self.open = open; self.names = names
+        after = arrangement
         super.init(frame: .zero)
         setAccessibilityElement(false)
     }
@@ -278,8 +281,9 @@ final class ArrangeStage: NSView {
 
     func start(from frames: [DisplayID: NSRect]) { shown = frames; goal = frames }
 
-    func show(_ frames: [DisplayID: NSRect], ghost: NSRect?) {
+    func show(_ frames: [DisplayID: NSRect], ghost: NSRect?, after: Arrangement) {
         goal = frames
+        self.after = after
         self.ghost = ghost
         needsDisplay = true
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return settle() }
@@ -324,9 +328,12 @@ final class ArrangeStage: NSView {
             Ink.line.setStroke()
             line.stroke()
         }
+        let seams = MovePlanner.steps(after)
+        func passage(_ seam: Seam) -> MapPassage? { MapPassage(seam, in: after, shown, isAligned: false) }
+        for seam in seams where !seam.contains(moving) { passage(seam)?.draw() }
         for d in arrangement.displays where d.id != moving {
             guard let r = shown[d.id] else { continue }
-            MapScreen.draw(r)
+            MapScreen.draw(r, isLaptop: d.isLaptop)
             names[d.id].map { MapScreen.write($0.0, in: r, $0.1) }
         }
         // 置ける辺。
@@ -338,17 +345,24 @@ final class ArrangeStage: NSView {
                    : NSRect(x: r.minX + inset, y: edge.isEnd ? r.maxY - t / 2 : r.minY - t / 2, width: r.width - inset * 2, height: t)).fill()
         }
         // 離すと収まる所。
+        let isLaptop = arrangement[moving]?.isLaptop == true
         if let r = shown[moving] {
             Ink.line.withAlphaComponent(0.25).setFill()
             MapScreen.shape(r).fill()
             outline(r, 2)
+            if isLaptop {
+                Ink.line.setFill()
+                MapScreen.deck(r).fill()
+            }
             if ghost == nil { names[moving].map { MapScreen.write($0.0, in: r, $0.1) } }
         }
         if let inside = ghost {
             NSColor.windowBackgroundColor.withAlphaComponent(0.8).setFill()
             MapScreen.shape(inside).fill()
-            MapScreen.draw(inside)
+            MapScreen.draw(inside, isLaptop: isLaptop)
             names[moving].map { MapScreen.write($0.0, in: inside, $0.1) }
         }
+        // 離すと通れるようになる所。
+        for seam in seams where seam.contains(moving) { passage(seam)?.draw(isNew: true) }
     }
 }

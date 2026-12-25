@@ -6,10 +6,15 @@ enum LineSize {
     static let core = 1.4
     /// 両側に付ける細い縁。
     static let rim = 0.4
-    /// 線と一緒に動く、短い線。どちらの画面でも、線から同じ長さごとに出す。合っていれば、上から下まで全部がとなりとつながる。
+    /// 線と一緒に動く、短い線。どちらの画面でも、線から同じ長さごとに、両方の画面がある所にだけ出す。合っていれば、全部がとなりとつながる。
     static let tick = 0.5
     static let tickRim = 0.25
     static let tickEvery = 40.0
+    /// 接している所が短いと、40mm ごとでは1本も入らないことがあるので、半分にする。それより細かくすると、1本ずれてつながっても気付けない。
+    static func tickEvery(_ edges: EdgePair) -> Double {
+        let c = edges.contact
+        return (c.end - c.start) * min(edges.firstScale, edges.secondScale) < 160 ? tickEvery / 2 : tickEvery
+    }
     /// 境目からの長さ。
     static let tickLength = 15.0
     static let knob = 10.0
@@ -30,9 +35,15 @@ final class LineMark: CALayer {
     private let direction: SeamDirection, side: EdgeMap.Side
     /// 1ポイントの mm。
     private let scale: CGFloat
+    /// 短い線の間隔（mm）。
+    private let every: Double
+    /// 短い線を出す範囲。線からの mm。
+    var shared: ClosedRange<Double>? { didSet { if indexes != drawn { drawTicks() } } }
+    private var size = CGSize.zero
+    private var drawn: [Int] = []
 
-    init(side: EdgeMap.Side, direction: SeamDirection, scale: Double) {
-        self.side = side; self.direction = direction; self.scale = scale
+    init(side: EdgeMap.Side, direction: SeamDirection, scale: Double, every: Double = LineSize.tickEvery) {
+        self.side = side; self.direction = direction; self.scale = scale; self.every = every
         super.init()
         rim.backgroundColor = Ink.rim.cgColor
         core.backgroundColor = Ink.line.cgColor
@@ -63,7 +74,7 @@ final class LineMark: CALayer {
     }
     override init(layer: Any) {
         let other = layer as! LineMark
-        side = other.side; direction = other.direction; scale = other.scale
+        side = other.side; direction = other.direction; scale = other.scale; every = other.every
         super.init(layer: layer)
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -79,14 +90,24 @@ final class LineMark: CALayer {
         core.frame = band(LineSize.core)
         let inset = LineSize.knobInset / scale, at = side == .first ? length - inset : inset
         knob.position = sideways ? CGPoint(x: at, y: 0) : CGPoint(x: 0, y: at)
+        self.size = size
+        drawTicks()
+    }
 
-        // 線が画面の端にあっても反対の端まで届くように、両側へ画面の長さの分だけ並べる。
-        let along = sideways ? size.height : size.width, every = LineSize.tickEvery / scale, reach = LineSize.tickLength / scale
-        let count = Int(along / every) + 1, from = side == .first ? length - reach : 0
+    /// 出す短い線の番号。範囲が決まっていなければ、線が画面の端にあっても反対の端まで届くように、両側へ画面の長さの分だけ並べる。
+    private var indexes: [Int] {
+        let count = Int((direction == .sideBySide ? size.height : size.width) * scale / every) + 1
+        // 画面の端ぎりぎりの線は、端に隠れて片方だけに見えることがあるので出さない。
+        return (-count...count).filter { i in i != 0 && shared.map { $0.lowerBound + 1 <= Double(i) * every && Double(i) * every <= $0.upperBound - 1 } ?? true }
+    }
+
+    private func drawTicks() {
+        drawn = indexes
+        let sideways = direction == .sideBySide, reach = LineSize.tickLength / scale, from = side == .first ? (sideways ? size.width : size.height) - reach : 0
         for (layer, mm) in zip(ticks, [LineSize.tick + LineSize.tickRim * 2, LineSize.tick]) {
             let t = mm / scale, path = CGMutablePath()
-            for i in -count...count where i != 0 {
-                let y = CGFloat(i) * every - t / 2
+            for i in drawn {
+                let y = CGFloat(i) * every / scale - t / 2
                 path.addRect(sideways ? CGRect(x: from, y: y, width: reach, height: t) : CGRect(x: y, y: from, width: t, height: reach))
             }
             layer.path = path
@@ -182,6 +203,9 @@ final class LineView: NSView {
         }
     }
 
+    /// 2本の線の、いまの関係。短い線は、両方の画面がある所にだけ出す。
+    func share(_ draft: AlignmentDraft) { still { mark.shared = draft.shared } }
+
     var onGrab: () -> Void = {}
     /// つかんで動かしている間。
     var onDrag: (Int) -> Void = { _ in }
@@ -191,9 +215,9 @@ final class LineView: NSView {
     private var last: Int?
 
     /// `scale` は、1ポイントの mm。
-    init(side: EdgeMap.Side, direction: SeamDirection, scale: Double, name: String, position: Int, texts: Texts, size: NSSize) {
+    init(side: EdgeMap.Side, direction: SeamDirection, scale: Double, name: String, position: Int, texts: Texts, size: NSSize, every: Double = LineSize.tickEvery) {
         self.side = side; self.direction = direction; self.position = position; self.texts = texts
-        mark = LineMark(side: side, direction: direction, scale: scale)
+        mark = LineMark(side: side, direction: direction, scale: scale, every: every)
         trail = TrailView(scale: scale)
         super.init(frame: NSRect(origin: .zero, size: size))
         let canvas = Canvas(frame: bounds)

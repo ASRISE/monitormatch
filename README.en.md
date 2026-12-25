@@ -45,7 +45,7 @@ To check that the zip is intact, download the `.sha256` file next to it into the
 1. Open the app and click **Line Up** in its window.
 2. A line appears on each screen. Move them until they join up straight, then let go. You can move either line, and grab it anywhere along its length. The arrow keys move the line on the screen the pointer is on, a little at a time, or more with Shift held down.
 
-   Short lines are spaced evenly along the edge. When the displays are lined up, these join up too, from top to bottom.
+   Short lines are spaced evenly along the edge, only where both screens are present. When the displays are lined up, these join up too. For displays above and below each other the lines are vertical, and you match them left to right.
 
    ![Moving the blue line on each screen until the two join up straight](docs/images/line-near-en.png)
 
@@ -55,7 +55,7 @@ To check that the zip is intact, download the `.sha256` file next to it into the
 
 **Undo** takes you back to where you started, however many times you moved the lines.
 
-In the window's diagram, a blue line crosses each edge you have lined up. How many are left shows to the left of **Line Up**. The window also has switches for **Pointer correction** and **Start when I log in to my Mac**.
+In the window's diagram, displays are joined by a light band only where the pointer can get across. A MacBook's screen has its keyboard half drawn below it. A blue line crosses each edge you have lined up. How many are left shows to the left of **Line Up**. The window also has switches for **Pointer correction** and **Start when I log in to my Mac**.
 
 <img src="docs/images/window-en.png" width="560" alt="The Monitor Match window, with a diagram of the displays, the current status, a Line Up button and two switches">
 
@@ -67,7 +67,7 @@ When you connect a display, the window opens by itself. If you have lined up tha
 
 You can change how your displays are arranged in the window's diagram, without opening System Settings.
 
-Drag a display in the diagram. The edges it can attach to, and the place it will land, show in blue. It can go beside, above or below another display, at any height, or between two of them.
+Drag a display in the diagram. The edges it can attach to, and the place it will land, show in blue. It can go beside, above, below or diagonally from another display, or between two of them. The part of the edge the pointer will be able to cross shows in blue too.
 
 <img src="docs/images/arrange-insert-en.png" width="560" alt="Dragging the laptop in the diagram to a place between two displays. The place it will land is blue">
 
@@ -120,6 +120,7 @@ These have not been checked on real displays yet:
 
 - Stacked displays, or three or more (in calculation only, 13 layouts have been checked, including rows and columns of three, L and T shapes, a two-by-two grid and five displays)
 - Rearranging displays in the diagram
+- A MacBook's own screen with an external display (telling a MacBook apart, the camera notch, and opening and closing the lid were checked with made-up displays only)
 - Showing the lines on a screen where another app is in full screen
 - Intel Macs, and macOS 13 to 26
 - Crossing while dragging a window or file, or with a game in front
@@ -136,7 +137,7 @@ Please [tell us what you find](https://github.com/ASRISE/monitormatch/issues/new
 - It relies on the size each display reports. If a size can't be read, the app asks for the inches before showing the lines. If it is wrong, double-click the display in the diagram to correct it.
 - Only pointer correction is remembered per desk. The app can't yet switch the display arrangement itself between desks, such as home and work.
 - It doesn't work while mirroring, or with only one display.
-- Two displays that don't touch in the macOS arrangement can't be lined up with each other, even if they are side by side on your desk. Two diagonal displays that barely touch at a corner are left out too.
+- Two displays that don't touch in the macOS arrangement can't be lined up with each other, even if they are side by side on your desk. If two diagonal displays touch only at a corner, a dashed blue outline in the diagram shows where to move one so the pointer can get across. With three or more displays that are already connected elsewhere, a spot where two of them barely touch at a corner is left out.
 
 ## Build it yourself
 

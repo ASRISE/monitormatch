@@ -97,10 +97,10 @@ final class GuideController {
     }
 
     private func beginStep() {
-        guard let seam, let a = port.read().arrangement, a.seams.contains(seam), let edges = a.edges(of: seam) else { return end(.failed(.interrupted)) }
+        guard let seam, let a = port.read().arrangement, a.seams.contains(seam), let next = AlignmentDraft(a, seam: seam, known: memory.fits[seam]) else { return end(.failed(.interrupted)) }
         base = a
         hasMoved = false
-        draft = AlignmentDraft(seam: seam, edges: edges, known: memory.fits[seam])
+        draft = next
         trail.stop()
         showLines()
         state = .line
@@ -200,7 +200,10 @@ final class GuideController {
         grab()
         draft?.slide(side, by: delta)
         guard let draft else { return }
-        for view in lineViews { view.position = draft.position(view.side) }
+        for view in lineViews {
+            view.position = draft.position(view.side)
+            view.share(draft)
+        }
         placeCard()
     }
 
@@ -281,7 +284,8 @@ final class GuideController {
         lineViews = [EdgeMap.Side.first, .second].map { side in
             let d = base[display(side)!]!
             let view = LineView(side: side, direction: direction, scale: d.scale(direction)!, name: texts.name(d, in: base), position: draft.position(side), texts: texts,
-                                size: NSSize(width: d.frame.width, height: d.frame.height))
+                                size: NSSize(width: d.frame.width, height: d.frame.height), every: LineSize.tickEvery(draft.edges))
+            view.share(draft)
             view.onGrab = { [weak self] in self?.grab() }
             view.onDrag = { [weak self] in self?.slide(side, $0) }
             view.onRelease = { [weak self] in self?.release() }
@@ -341,11 +345,7 @@ final class GuideController {
         }, hide: { [weak self] in self?.lineViews.forEach { $0.trail.fade(after: 0.4) } })
     }
 
-    /// 板は、広い方の画面に出す。同じ広さなら左（上）。
-    private var cardSide: EdgeMap.Side {
-        guard let seam, let a = base?[seam.first]?.size, let b = base?[seam.second]?.size else { return .first }
-        return a.width * a.height >= b.width * b.height ? .first : .second
-    }
+    private var cardSide: EdgeMap.Side { seam.flatMap { seam in base.map { Card.side(of: seam, in: $0) } } ?? .first }
 
     private func showCard() {
         let card = self.card ?? Card(texts, undo: { [weak self] in self?.end(.undone) }, done: { [weak self] in self?.confirm() })

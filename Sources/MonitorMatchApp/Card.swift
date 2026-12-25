@@ -51,6 +51,12 @@ final class Card: NSView {
 
     // MARK: 置き場所
 
+    /// 板は、広い方の画面に出す。同じ広さなら左（上）。
+    static func side(of seam: Seam, in arrangement: Arrangement) -> EdgeMap.Side {
+        guard let a = arrangement[seam.first]?.size, let b = arrangement[seam.second]?.size else { return .first }
+        return a.width * a.height >= b.width * b.height ? .first : .second
+    }
+
     /// 境目と線のそばで、線を隠さない所。座標は左上が原点。
     /// `seamAtEnd` は、境目がこの画面の右（下）にあるとき true。
     /// `wasAfter` は、いま線のどちら側にいるか。入るかぎり、同じ側に居続ける。

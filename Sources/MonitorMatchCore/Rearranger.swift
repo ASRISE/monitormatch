@@ -53,6 +53,28 @@ public struct Rearranger: Sendable {
         return options.min { $0.distance < $1.distance }?.option ?? start
     }
 
+    /// 辺でつながっていない画面があるとき、どれをどこへ動かせばつながるか。いちばん少し動かすだけで済むもの。全部つながっていれば nil。
+    public static func joining(_ arrangement: Arrangement, fits: [Seam: EdgeFit], gap: Double) -> (moving: DisplayID, option: Option)? {
+        guard !arrangement.isConnected, let main = arrangement.main else { return nil }
+        let near = arrangement.reachable(from: main.id, without: nil)
+        let found = arrangement.displays.filter { !near.contains($0.id) }.compactMap { d -> (moving: DisplayID, option: Option, distance: Double)? in
+            guard let r = Rearranger(arrangement, moving: d.id, fits: fits, gap: gap) else { return nil }
+            return r.joined.map { (d.id, $0.option, $0.distance) }
+        }
+        return found.min { $0.distance < $1.distance }.map { ($0.moving, $0.option) }
+    }
+
+    /// 通れる所が見て分かるように、短い方の辺の半分が接する所まで寄せる。
+    private var joined: (option: Option, distance: Double)? {
+        let home = desk[moving]!
+        return places.filter { $0.pushed.isEmpty }.compactMap { place -> (option: Option, distance: Double)? in
+            let next = desk[place.next]!, direction = place.side.direction, half = min(home.length(direction), next.length(direction)) / 2
+            var rect = home
+            rect.setStart(direction, min(max(home.start(direction), next.start(direction) - home.length(direction) + half), next.end(direction) - half))
+            return option(place, dragged: rect).map { ($0.option, Self.distance(home, $0.option.target)) }
+        }.min { $0.distance < $1.distance }
+    }
+
     public enum Arrow: Sendable, CaseIterable { case left, right, up, down }
 
     /// 矢印キーを押したときの、次の置き方。`now` は、いま選んでいる置き方。その向きに置ける所が無ければ nil。

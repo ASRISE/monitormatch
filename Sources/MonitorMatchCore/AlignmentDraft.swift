@@ -7,7 +7,27 @@ public struct AlignmentDraft: Equatable, Sendable {
     private var known: EdgeFit?
 
     /// 線は、いまの配置で同じ高さになる所に出す。前に合わせたことがあれば、そのとき同じ高さだった所に出す。
-    public init(seam: Seam, edges: EdgePair, known: EdgeFit? = nil) {
+    /// `notch` は、`second` の辺のうち、カメラの切り欠きで見えない範囲。線がそこに来るときは、同じ関係のまま横へよける。
+    public init(seam: Seam, edges: EdgePair, known: EdgeFit? = nil, notch: ClosedRange<Int>? = nil) {
+        self.init(seam: seam, edges: edges, known: known)
+        guard let notch else { return }
+        // 線の太さと、線のまわりを見る余裕。
+        let fit = self.fit, room = Int((10 / edges.secondScale).rounded(.up)), hidden = (notch.lowerBound - room)...(notch.upperBound + room)
+        guard hidden.contains(line.second) else { return }
+        let from = max(0, fit.secondPosition(forFirst: 0)) + Double(room), to = min(Double(edges.secondLength), fit.secondPosition(forFirst: Double(edges.firstLength))) - Double(room)
+        let now = line.second, open = [hidden.upperBound, hidden.lowerBound].filter { from <= Double($0) && Double($0) <= to }
+        guard let next = open.min(by: { abs($0 - now) < abs($1 - now) }) else { return }
+        line = LinePair(first: Int(fit.firstPosition(forSecond: Double(next)).rounded()), second: next)
+        self.known = fit
+    }
+
+    /// 並びの中の境目から。`second` が下にあるときだけ、その上の辺の切り欠きをよける。
+    public init?(_ arrangement: Arrangement, seam: Seam, known: EdgeFit? = nil) {
+        guard let edges = arrangement.edges(of: seam) else { return nil }
+        self.init(seam: seam, edges: edges, known: known, notch: seam.direction == .stacked ? arrangement[seam.second]?.notch : nil)
+    }
+
+    private init(seam: Seam, edges: EdgePair, known: EdgeFit?) {
         self.seam = seam
         self.edges = edges
         if let known, known.firstScale == edges.firstScale, known.secondScale == edges.secondScale {
@@ -25,6 +45,12 @@ public struct AlignmentDraft: Equatable, Sendable {
     }
 
     public func position(_ side: EdgeMap.Side) -> Int { side == .first ? line.first : line.second }
+
+    /// 線から見て、両方の画面がある範囲（mm）。いまの2本の線が同じ高さだとしたときのもの。
+    public var shared: ClosedRange<Double> {
+        let a = Double(line.first) * edges.firstScale, b = Double(line.second) * edges.secondScale
+        return -min(a, b)...min(Double(edges.firstLength) * edges.firstScale - a, Double(edges.secondLength) * edges.secondScale - b)
+    }
 
     /// どちらの線も動かせる。画面の端で止まり、もう片方の線は動かない。
     public mutating func slide(_ side: EdgeMap.Side, by delta: Int) {
