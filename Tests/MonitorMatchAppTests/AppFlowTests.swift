@@ -66,7 +66,7 @@ func press(_ title: String, _ view: NSView?) throws {
         c.guide.release()
         #expect(c.guide.state == .placed && port.writes.count == 1)
         #expect(port.read().arrangement!.origins != before.origins)
-        #expect(words(c.guide.card) == [t.connect, t.undo, t.done], "離しても、文もボタンも変わらない")
+        #expect(words(c.guide.card) == [t.connect, t.connectEnds, t.undo, t.done], "離しても、ボタンは変わらない。端の線の1行だけが増える")
         try press(t.done, c.guide.card)
         #expect(c.guide.state == .idle && c.guide.card == nil && c.guide.lineViews.isEmpty)
         #expect(c.openings == 2 && aligned(c) == 1)

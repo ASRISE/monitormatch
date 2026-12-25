@@ -31,7 +31,7 @@ struct MainPage: Equatable {
         var rows: [NSView] = [picture(actions)]
         if let notice { rows.append(Parts.text(texts.notice(notice), width: Self.inner)) }
         let align = ActionButton(texts.align, isMain: true, actions.align)
-        align.isEnabled = arrangement != nil
+        align.isEnabled = arrangement.map { !MovePlanner.steps($0).isEmpty } ?? false
         // いまの状態は、ボタンの左の空いた所に1行だけ。
         let now = Parts.text(arrangement == nil ? "" : status)
         now.textColor = .secondaryLabelColor
@@ -64,6 +64,7 @@ struct MainPage: Equatable {
 
     /// 線を合わせたかどうか。目で見て本当に合ったかは、アプリには分からない。
     private var status: String {
+        if arrangement?.isConnected == false { return texts.noWay }
         // 補正を切っている間は、合わせてあっても、補正で直していた境目がずれる。
         if !corrects, looks.values.contains(.off) { return texts.correctionStopped }
         let steps = arrangement.map(MovePlanner.steps) ?? []

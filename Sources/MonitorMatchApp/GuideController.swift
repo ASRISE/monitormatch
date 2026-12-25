@@ -38,6 +38,8 @@ final class GuideController {
     private(set) var state: State = .idle
     /// 線をつかんでいる、または矢印キーで動かしている途中。
     private(set) var isSliding = false
+    /// 動かしているのは、端の短い線。
+    private var isSlidingEnd = false
     private(set) var steps: [Seam] = []
     private(set) var index = 0
     private(set) var draft: AlignmentDraft?
@@ -97,10 +99,10 @@ final class GuideController {
     }
 
     private func beginStep() {
-        guard let seam, let a = port.read().arrangement, a.seams.contains(seam), let edges = a.edges(of: seam) else { return end(.failed(.interrupted)) }
+        guard let seam, let a = port.read().arrangement, a.seams.contains(seam), let next = AlignmentDraft(a, seam: seam, known: memory.fits[seam]) else { return end(.failed(.interrupted)) }
         base = a
         hasMoved = false
-        draft = AlignmentDraft(seam: seam, edges: edges, known: memory.fits[seam])
+        draft = next
         trail.stop()
         showLines()
         state = .line
@@ -143,6 +145,7 @@ final class GuideController {
         state = .placed
         onChange()
         startTrail()
+        showMarks()
         placeCard()
     }
 
@@ -164,6 +167,7 @@ final class GuideController {
         watch?.invalidate()
         watch = nil
         isSliding = false
+        isSlidingEnd = false
         trail.stop()
         closeLines()
         panel?.orderOut(nil)
@@ -187,8 +191,9 @@ final class GuideController {
 
     // MARK: 線を動かす
 
-    func grab() {
+    func grab(_ handle: LineView.Handle = .line) {
         guard state != .idle, !isSliding else { return }
+        isSlidingEnd = handle != .line
         isSliding = true
         isSettling = false
         trail.stop()
@@ -201,7 +206,31 @@ final class GuideController {
         draft?.slide(side, by: delta)
         guard let draft else { return }
         for view in lineViews { view.position = draft.position(view.side) }
+        showMarks()
         placeCard()
+    }
+
+    /// 端の短い線を動かす。手前や奥にある画面、傾けた画面で、離れた所もつながるようにする。
+    func slide(_ end: AlignmentDraft.End, on side: EdgeMap.Side, _ delta: Int) {
+        guard state != .idle, offersEnds || isSlidingEnd else { return }
+        grab(.end(end))
+        draft?.slide(end, on: side, by: delta)
+        showMarks()
+    }
+
+    /// 端の線を動かせるか。1本目を合わせた後か、前に端も合わせてあるとき。真ん中の線を動かしている間は出さない。
+    private var offersEnds: Bool {
+        guard let draft, !isSliding, state == .placed || draft.isStretched else { return false }
+        return AlignmentDraft.End.allCases.contains { draft.end($0, .first) != nil }
+    }
+
+    private func showMarks() {
+        guard let draft else { return }
+        let withEnds = offersEnds || isSlidingEnd
+        lineViews.forEach { $0.show(draft, withEnds: withEnds) }
+        // 動かしている間は、板の大きさを変えない。
+        guard let card, !isSliding, card.offerEnds(withEnds) else { return }
+        panel?.setContentSize(card.frame.size)
     }
 
     /// 離した。動かさずに離しても、いまの位置で合っているという返事とみなす。
@@ -214,6 +243,8 @@ final class GuideController {
         keyTimer?.invalidate()
         keyTimer = nil
         isSliding = false
+        isSlidingEnd = false
+        draft?.chooseEnds()
         place()
     }
 
@@ -282,12 +313,18 @@ final class GuideController {
             let d = base[display(side)!]!
             let view = LineView(side: side, direction: direction, scale: d.scale(direction)!, name: texts.name(d, in: base), position: draft.position(side), texts: texts,
                                 size: NSSize(width: d.frame.width, height: d.frame.height))
-            view.onGrab = { [weak self] in self?.grab() }
-            view.onDrag = { [weak self] in self?.slide(side, $0) }
+            view.onGrab = { [weak self] in self?.grab($0) }
+            view.onDrag = { [weak self] handle, delta in
+                switch handle {
+                case .line: self?.slide(side, delta)
+                case .end(let end): self?.slide(end, on: side, delta)
+                }
+            }
             view.onRelease = { [weak self] in self?.release() }
             view.onNudge = { [weak self] in self?.nudge(side, $0) }
             return view
         }
+        showMarks()
         guard mode != .none else { return }
         lineWindows = lineViews.compactMap { view in
             display(view.side).flatMap(MacDisplays.windowFrame(of:)).map { OverlayWindow(frame: $0, view: view) }
@@ -341,17 +378,14 @@ final class GuideController {
         }, hide: { [weak self] in self?.lineViews.forEach { $0.trail.fade(after: 0.4) } })
     }
 
-    /// 板は、広い方の画面に出す。同じ広さなら左（上）。
-    private var cardSide: EdgeMap.Side {
-        guard let seam, let a = base?[seam.first]?.size, let b = base?[seam.second]?.size else { return .first }
-        return a.width * a.height >= b.width * b.height ? .first : .second
-    }
+    private var cardSide: EdgeMap.Side { seam.flatMap { seam in base.map { Card.side(of: seam, in: $0) } } ?? .first }
 
     private func showCard() {
         let card = self.card ?? Card(texts, undo: { [weak self] in self?.end(.undone) }, done: { [weak self] in self?.confirm() })
         self.card = card
         // 3台以上では、どの2台の線かを書く。残りの画面に線が出ないのは、まちがいではない。
         if let seam, let base, base.displays.count > 2 { card.tell(texts.between(texts.name(base[seam.first]!, in: base), texts.name(base[seam.second]!, in: base))) }
+        showMarks()
         panel?.setContentSize(card.frame.size)
         guard mode != .none else { return }
         let panel = self.panel ?? CardPanel(card)

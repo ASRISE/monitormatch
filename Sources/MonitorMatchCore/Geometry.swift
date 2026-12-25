@@ -65,9 +65,14 @@ public struct Display: Equatable, Sendable {
     /// 実寸。分からない、または明らかにおかしいときは nil。
     public var size: SizeMM?
     public var isMain: Bool
+    /// MacBook の画面か。
+    public var isLaptop: Bool
+    /// 上の辺のうち、カメラの切り欠きがある範囲（左の端からのポイント）。無ければ nil。
+    public var notch: ClosedRange<Int>?
 
-    public init(id: DisplayID, name: String, frame: GridRect, size: SizeMM?, isMain: Bool = false) {
+    public init(id: DisplayID, name: String, frame: GridRect, size: SizeMM?, isMain: Bool = false, isLaptop: Bool = false, notch: ClosedRange<Int>? = nil) {
         self.id = id; self.name = name; self.frame = frame; self.size = size; self.isMain = isMain
+        self.isLaptop = isLaptop; self.notch = notch
     }
 
     /// 境目に沿った向きの、1ポイントの長さ（mm）。

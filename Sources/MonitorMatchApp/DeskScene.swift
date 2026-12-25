@@ -8,7 +8,7 @@ final class DeskScene: NSView {
     /// 線の下にあるもの。どれの上でも線が見えるかを確かめる。
     enum Backdrop { case desk, white, dark, photo }
 
-    private var layers: [(rect: NSRect, image: NSBitmapImageRep, isMain: Bool)] = []
+    private var layers: [(rect: NSRect, image: NSBitmapImageRep, isMain: Bool, notch: NSRect?)] = []
     private let backdrop: Backdrop
     /// 板と、それが載る画面と、その画面の線の位置（左上が原点）。テストで、線を隠していないかを調べる。
     private(set) var card: (frame: NSRect, screen: NSSize, line: CGFloat) = (.zero, .zero, 0)
@@ -22,7 +22,8 @@ final class DeskScene: NSView {
         let a = sample.arrangement, seam = MovePlanner.steps(a)[step]
         k = near ? 4 : 2
         let k = k, rects = DeskLayout.rects(a, fits: [:], gap: 14)
-        var draft = AlignmentDraft(seam: seam, edges: a.edges(of: seam)!)
+        let cardSide = Card.side(of: seam, in: a)
+        var draft = AlignmentDraft(a, seam: seam)!
         draft.slide(.first, by: off)
         let trail = off == 0 ? Self.trail(a, seam, at: near ? 0.38 : 0.12) : nil
 
@@ -32,7 +33,7 @@ final class DeskScene: NSView {
         if near {
             // 左の画面の、境目と線の交わる所を真ん中より少し右に置く。
             let r = rects[seam.first]!, along = Double(draft.line.first) * a[seam.first]!.scale(seam.direction)!
-            area = NSRect(x: r.maxX - 140, y: r.y + along - 78, width: 260, height: 150)
+            area = NSRect(x: r.maxX - 140, y: r.y + along - 74, width: 260, height: 150)
         }
         super.init(frame: NSRect(x: 0, y: 0, width: (area.width * k).rounded(), height: (area.height * k).rounded()))
 
@@ -41,22 +42,29 @@ final class DeskScene: NSView {
             let container = NSView(frame: NSRect(origin: .zero, size: size))
             if seam.contains(d.id) {
                 let side: EdgeMap.Side = seam.first == d.id ? .first : .second
-                let lines = LineView(side: side, direction: seam.direction, scale: d.scale(seam.direction)!, name: d.name, position: draft.position(side), texts: texts, size: size)
+                let lines = LineView(side: side, direction: seam.direction, scale: d.scale(seam.direction)!, name: texts.name(d, in: a), position: draft.position(side), texts: texts, size: size)
+                lines.show(draft, withEnds: off == 0)
                 let part = trail?.parts.first { $0.display == d.id }
                 if let part { lines.trail.show(part.points) }
                 container.addSubview(lines)
-                if side == .first {
-                    if let end = part?.points.last { container.addSubview(PointerPicture(at: NSPoint(x: end.x, y: size.height - end.y))) }
+                if side == .first, let end = part?.points.last { container.addSubview(PointerPicture(at: NSPoint(x: end.x, y: size.height - end.y))) }
+                if side == cardSide {
                     let plate = Card(texts, undo: {}, done: {})
-                    if a.displays.count > 2 { plate.tell(texts.between(a[seam.first]!.name, a[seam.second]!.name)) }
-                    let panel = CardPanel(plate), s = panel.frame.size, line = CGFloat(draft.line.first)
-                    let p = Card.place(s, screen: size, line: line, direction: seam.direction, seamAtEnd: true).origin
+                    if off == 0 { _ = plate.offerEnds(AlignmentDraft.End.allCases.contains { draft.end($0, .first) != nil }) }
+                    if a.displays.count > 2 { plate.tell(texts.between(texts.name(a[seam.first]!, in: a), texts.name(a[seam.second]!, in: a))) }
+                    let panel = CardPanel(plate), s = panel.frame.size, line = CGFloat(draft.position(side))
+                    let p = Card.place(s, screen: size, line: line, direction: seam.direction, seamAtEnd: side == .first).origin
                     container.addSubview(PlatePicture(Snapshot.framed(panel), at: NSPoint(x: p.x, y: size.height - p.y - s.height)))
                     card = (NSRect(origin: p, size: s), size, line)
                 }
             }
+            // カメラの切り欠き。ここに出したものは、実物の画面でも見えない。
+            let notch = d.notch.map { n in
+                NSRect(x: (r.x - area.minX + Double(n.lowerBound) * r.width / size.width) * k, y: (r.y - area.minY) * k,
+                       width: Double(n.count) * r.width / size.width * k, height: 32 * r.height / size.height * k)
+            }
             layers.append((NSRect(x: (r.x - area.minX) * k, y: (r.y - area.minY) * k, width: r.width * k, height: r.height * k),
-                           Snapshot.render(container, scale: near ? 2 : 1), d.isMain))
+                           Snapshot.render(container, scale: near ? 2 : 1), d.isMain, notch))
         }
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -85,15 +93,24 @@ final class DeskScene: NSView {
             frame.fill()
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: l.rect).addClip()
-            drawDesktop(l.rect, isMain: l.isMain)
+            Desktop(k: k, backdrop: backdrop).draw(l.rect, isMain: l.isMain)
             NSGraphicsContext.restoreGraphicsState()
             l.image.draw(in: l.rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+            if let notch = l.notch {
+                NSColor(white: 0.1, alpha: 1).setFill()
+                NSBezierPath(roundedRect: notch.insetBy(dx: 0, dy: -2 * k).offsetBy(dx: 0, dy: -2 * k), xRadius: 2 * k, yRadius: 2 * k).fill()
+            }
         }
     }
+}
 
-    // MARK: 作り物の机
+/// 作り物の壁紙と窓。
+struct Desktop {
+    /// 1mm を何ポイントで描くか。
+    let k: CGFloat
+    var backdrop = DeskScene.Backdrop.desk
 
-    private func drawDesktop(_ r: NSRect, isMain: Bool) {
+    func draw(_ r: NSRect, isMain: Bool) {
         NSGradient(colors: [rgb(0x7FB3DC), rgb(0xD7DFE0), rgb(0xF2D9B8)])!.draw(in: r, angle: 60)
         for (y, color) in [(0.62, 0x6D93A8), (0.73, 0x40697C), (0.86, 0x234756)] as [(CGFloat, Int)] {
             let hill = NSBezierPath()
@@ -166,7 +183,7 @@ final class DeskScene: NSView {
 }
 
 /// 板の絵。影も付ける。
-private final class PlatePicture: NSView {
+final class PlatePicture: NSView {
     private let image: NSBitmapImageRep
     private static let margin: CGFloat = 40
 

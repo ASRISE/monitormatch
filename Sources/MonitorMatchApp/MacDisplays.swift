@@ -1,5 +1,6 @@
 import AppKit
 import ColorSync
+import IOKit
 import MonitorMatchCore
 
 /// 画面の実寸を、手で入れた値で上書きするためのもの。
@@ -22,15 +23,16 @@ public final class MacDisplays: DisplayPort {
         if online.contains(where: { CGDisplayIsInMirrorSet($0.number) != 0 }) { return .blocked(.mirrored) }
         if online.count == 1 { return .blocked(.onlyOne) }
 
-        let names = Self.screenNames()
+        let names = Self.screenNames(), notches = Self.notches()
         return .ready(Arrangement(online.map { item in
             let b = CGDisplayBounds(item.number)
             let frame = GridRect(x: Int(b.minX), y: Int(b.minY), width: Int(b.width), height: Int(b.height))
             let size = overrides?.inches(for: item.id).flatMap {
                 PhysicalSize.fromInches($0, width: frame.width, height: frame.height)
             } ?? Self.reportedSize(item.number)
-            return Display(id: item.id, name: names[item.number] ?? "", frame: frame, size: size,
-                           isMain: CGDisplayIsMain(item.number) != 0)
+            let isBuiltIn = CGDisplayIsBuiltin(item.number) != 0
+            return Display(id: item.id, name: names[item.number] ?? "", frame: frame, size: size, isMain: CGDisplayIsMain(item.number) != 0,
+                           isLaptop: isBuiltIn && Self.hasLid, notch: isBuiltIn ? notches[item.number].flatMap { $0.upperBound <= frame.width ? $0 : nil } : nil)
         }))
     }
 
@@ -92,6 +94,24 @@ public final class MacDisplays: DisplayPort {
 
     private static func screenNames() -> [CGDirectDisplayID: String] {
         Dictionary(NSScreen.screens.compactMap { s in s.displayNumber.map { ($0, s.localizedName) } }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// ふたのある Mac か。iMac の画面も内蔵なので、内蔵というだけでは MacBook と決められない。
+    /// Mac は、ふたのある機種にだけ、ふたの開け閉めの値を持っている（IOPM.h の説明）。
+    static let hasLid: Bool = {
+        let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+        guard root != 0 else { return false }
+        defer { IOObjectRelease(root) }
+        return IORegistryEntryCreateCFProperty(root, "AppleClamshellState" as CFString, kCFAllocatorDefault, 0) != nil
+    }()
+
+    /// カメラの切り欠き。上の辺の、左と右の使える所の間。
+    private static func notches() -> [CGDirectDisplayID: ClosedRange<Int>] {
+        Dictionary(NSScreen.screens.compactMap { s in
+            guard let number = s.displayNumber, let left = s.auxiliaryTopLeftArea, let right = s.auxiliaryTopRightArea else { return nil }
+            let from = Int(left.width), to = Int(s.frame.width - right.width)
+            return from > 0 && from < to ? (number, from...to) : nil
+        }, uniquingKeysWith: { a, _ in a })
     }
 
     /// 窓を置くための座標（左下が原点）での、いまの画面の位置。配置を書いた直後でも、新しい位置を返す。

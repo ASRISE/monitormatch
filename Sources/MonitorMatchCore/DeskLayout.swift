@@ -11,7 +11,7 @@ public struct RectMM: Equatable, Sendable {
     public var maxY: Double { y + height }
 }
 
-/// 机の上の並びを、実寸の比率で組み立てる。
+/// 机の上の並びを、実寸の比率で組み立てる。端でも合わせた画面は、座った所から見た大きさにする。
 public enum DeskLayout {
     /// `gap` は、境目を見やすくするために空ける幅（mm）。
     /// 線を合わせた境目はその結果を、まだの境目は「真ん中で合っている」という仮定を使う。
@@ -30,6 +30,8 @@ public enum DeskLayout {
         })
         let seams = known.seams
         let origin = size(main)
+        // 主画面を 1 としたときの、見た目の大きさ。
+        var looks = [main.id: 1.0]
         var placed = [main.id: RectMM(x: 0, y: 0, width: origin.width, height: origin.height)]
         var order = [main.id]
         var next = 0
@@ -41,8 +43,12 @@ public enum DeskLayout {
                 let forward = seam.first == id
                 let other = forward ? seam.second : seam.first
                 guard placed[other] == nil, let d = known[other], let edges = known.edges(of: seam) else { continue }
-                let s = size(d)
-                let shift = (fits[seam] ?? edges.assumedFit).shift * (forward ? 1 : -1)
+                let fit = fits[seam] ?? edges.assumedFit, length = Double(edges.secondLength) * edges.secondScale
+                // `first` の辺の mm で測った、`second` の辺の長さの割合。
+                let look = fit.along(length) / length, mine = looks[id]!, real = size(d)
+                looks[other] = forward ? mine * look : mine / look
+                let s = SizeMM(width: real.width * looks[other]!, height: real.height * looks[other]!)
+                let shift = fit.shift * (forward ? mine : -looks[other]!)
                 var rect = RectMM(x: 0, y: 0, width: s.width, height: s.height)
                 switch seam.direction {
                 case .sideBySide:
@@ -56,7 +62,19 @@ public enum DeskLayout {
                 order.append(other)
             }
         }
-        // 角だけで触れている画面など、境目からたどれないもの。
+        // 角だけで触れている画面。図でも、角の先に離して置く。
+        for d in known.displays where placed[d.id] == nil {
+            let s = size(d), f = d.frame
+            guard let next = order.first(where: { id in
+                let n = known[id]!.frame
+                return (n.maxX == f.x || f.maxX == n.x) && (n.maxY == f.y || f.maxY == n.y)
+            }) else { continue }
+            let here = placed[next]!, n = known[next]!.frame
+            placed[d.id] = RectMM(x: n.maxX == f.x ? here.maxX + gap : here.x - gap - s.width, y: n.maxY == f.y ? here.maxY + gap : here.y - gap - s.height,
+                                  width: s.width, height: s.height)
+            order.append(d.id)
+        }
+        // それでも場所が決まらないもの。
         for d in known.displays where placed[d.id] == nil {
             let s = size(d)
             placed[d.id] = RectMM(x: Double(d.frame.x) * 0.25, y: Double(d.frame.y) * 0.25, width: s.width, height: s.height)

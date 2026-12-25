@@ -12,7 +12,8 @@ public struct Texts: Sendable, Equatable {
     var appName: String { "Monitor Match" }
 
     func name(_ display: Display, in arrangement: Arrangement) -> String {
-        let base = display.name.isEmpty ? t("名前のない画面", "Unnamed display") : display.name
+        // Mac の言う「内蔵ディスプレイ」では、どれのことか伝わりにくい。
+        let base = display.isLaptop ? "MacBook" : display.name.isEmpty ? t("名前のない画面", "Unnamed display") : display.name
         guard let mark = arrangement.nameMarks[display.id] else { return base }
         switch mark {
         case .left: return base + t("（左）", " (left)")
@@ -31,6 +32,8 @@ public struct Texts: Sendable, Equatable {
     var correction: String { t("カーソルの補正", "Pointer correction") }
     var openAtLogin: String { t("Mac を起動したら自動で始める", "Start when I log in to my Mac") }
     var connect: String { t("2本の線がまっすぐつながるように動かしてください", "Move the two lines until they join up straight") }
+    /// 1本目を合わせた後にだけ出す。手前や奥にある画面、傾けた画面のためのもの。
+    var connectEnds: String { t("端の短い線がずれて見えたら、そこの丸を動かしてください", "If the short lines at the ends don’t meet, move the dots there") }
 
     /// 3台以上のとき、いま合わせている2台。
     func between(_ a: String, _ b: String) -> String { t("\(a) と \(b) の境目", "Between \(a) and \(b)") }
@@ -52,6 +55,8 @@ public struct Texts: Sendable, Equatable {
         if done == 0 { return t("まだ合わせていません", "Not lined up yet") }
         return t("あと\(all - done)か所です", all - done == 1 ? "1 edge to go" : "\(all - done) edges to go")
     }
+    /// 角だけで触れているなど、辺でつながっていない画面があるとき。
+    var noWay: String { t("カーソルが通れません。図の画面を動かして、辺を付けてください", "The pointer can’t get across. Drag a display so the edges touch.") }
     var correctionStopped: String { t("カーソルの補正を止めています", "Pointer correction is off") }
     func screenTip(_ name: String) -> String {
         t("\(name)：つかんで動かすと並べ替え、ダブルクリックで大きさの入力", "\(name): drag to rearrange, double-click to set its size")

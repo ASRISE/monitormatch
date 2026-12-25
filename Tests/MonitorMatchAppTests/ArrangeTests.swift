@@ -217,10 +217,10 @@ private final class StubbornMac: DisplayPort {
         let port = Sample.three.port(), c = makeController(port), (view, map) = try open(c)
         #expect(map.tiles.map(\.id) == [left, right, below], "左から右、上から下の順に読む")
         let tile = map.tiles[2], actions = try #require(tile.accessibilityCustomActions())
-        #expect(tile.accessibilityLabel() == "MacBook Pro" && actions.map(\.name) == [t.moveLeft, t.moveRight, t.moveUp, t.moveDown, t.enterSize])
+        #expect(tile.accessibilityLabel() == "MacBook" && actions.map(\.name) == [t.moveLeft, t.moveRight, t.moveUp, t.moveDown, t.enterSize])
         #expect(actions[1].handler?() == true)
         #expect(port.writes.count == 1 && port.read().arrangement!.seams.contains { $0.contains(below) && $0.direction == .sideBySide })
-        #expect(actions[4].handler?() == true && c.prompt?.alert.messageText == t.askSize("MacBook Pro"))
+        #expect(actions[4].handler?() == true && c.prompt?.alert.messageText == t.askSize("MacBook"))
         _ = view
     }
 
